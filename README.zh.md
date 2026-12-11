@@ -220,6 +220,15 @@ v0.8.18 质量审查后的修复批次（Gitea #79–#87，PR #88）：
 - **网络说明** — 首次使用 Silero 会从 jsDelivr 下载运行时和模型；离线部署可将 `vadModelUrl` 指向自托管 ONNX 模型。VAD 不会上传音频；云端 STT 与润色仅通过你配置的服务商发起。
 - **LAN 访问** — `GET /dsh-voice/status` 仅向 loopback 调用方发放会话令牌。直接的非 loopback 调用方进行写操作和 WebSocket 流式传输时必须提供有效的 `x-dsh-voice-token`；受支持的 `dsh-lanmode` 网桥通过 loopback 到达主机。
 
+## 🧠 语音动作、词汇表与预算 (0.10.2)
+
+- **语音草稿** — 说 “create issue: …”、“commit message: …”、“checklist …”、“bug: …”（中/英/俄），LLM 会把可编辑的 Markdown 草稿插入输入框。
+- **语音文本编辑** — 选中文本后说 “shorten”、“formal”、“translate to English/Russian”，通过 `/dsh-voice/edit` 改写选中内容（支持浏览器原生撤销）。
+- **工作区词汇表** — 当前草稿/会话中的术语按项目保存，并注入 STT 提示。可用 `workspaceGlossary` 关闭。
+- **音频预处理** — 浏览器高通/低通与压缩器，本地 WAV 可选 ffmpeg loudnorm。开关：`audioPreprocess`、`audioCompressor`、`audioNormalize`。
+- **云端 interim 流式** — `cloudInterim` 在无本地引擎时允许云端实时预览；`cloudInterimIntervalMs` 控制频率。
+- **可靠性控制** — `circuitBreaker` 在连续失败后暂时跳过服务商；`dailyBudgetUsd` 在达到当日预算后停止云端服务（本地/浏览器继续工作）。
+
 ## 📦 安装指南
 
 ```bash

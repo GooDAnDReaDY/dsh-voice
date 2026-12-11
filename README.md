@@ -189,6 +189,15 @@ Just specify the name in your fallback chain and add the corresponding API key:
 - **Network note** — the first Silero use downloads the runtime and model from jsDelivr; set `vadModelUrl` to a self-hosted ONNX model for offline deployments. VAD never uploads audio. Cloud STT and polish calls happen only through the providers you configure.
 - **LAN access** — `GET /dsh-voice/status` issues the session token only to loopback callers. Direct non-loopback callers must present a valid `x-dsh-voice-token` for mutations and WebSocket streaming; the supported `dsh-lanmode` bridge reaches the host over loopback.
 
+## 🧠 Voice Actions, Glossary & Budgets (0.10.2)
+
+- **Voice drafts** — say “create issue: …”, “commit message: …”, “checklist …”, or “bug: …” (RU/EN/ZH) and the LLM inserts an editable Markdown draft into the composer.
+- **Voice text editing** — select text and say “shorter”, “formal”, “translate to English”, or “translate to Russian”; the selection is rewritten through `/dsh-voice/edit` (native undo works).
+- **Workspace glossary** — terms from the current draft/session are stored per project and reused in STT prompts. Disable with `workspaceGlossary`.
+- **Audio preprocessing** — browser high-pass/low-pass plus compressor, and ffmpeg loudnorm for local WAV. Toggles: `audioPreprocess`, `audioCompressor`, `audioNormalize`.
+- **Cloud interim streaming** — `cloudInterim` lets cloud providers produce interim previews when no local engine is alive; `cloudInterimIntervalMs` throttles it.
+- **Reliability controls** — `circuitBreaker` skips repeatedly failing providers for a cooldown; `dailyBudgetUsd` stops cloud providers when today’s estimated spend reaches the cap (local/browser keep working).
+
 ## 📦 Quick Installation
 
 ```bash

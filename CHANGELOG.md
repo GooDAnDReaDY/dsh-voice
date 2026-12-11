@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.2 (2026-12-11)
+
+### Added
+- **Cloud interim streaming** (`cloudInterim`, `cloudInterimIntervalMs`): when no local engine is alive, WebSocket interim previews can use the cloud chain with throttling, budget and circuit-breaker enforcement.
+- **Audio preprocessing**: client high-pass/low-pass filters and a dynamics compressor before STT (`audioPreprocess`, `audioCompressor`, `audioHighpassHz`, `audioLowpassHz`), plus ffmpeg loudnorm for local WAV (`audioNormalize`).
+- **Workspace glossary**: per-project terms extracted from the composer/session are persisted in `~/.dsh/state/dsh-voice/glossary.json` and merged into STT prompts (`/dsh-voice/glossary`, `workspaceGlossary`).
+- **Voice drafts**: “создай issue / commit message / чеклист / баг” (and EN/ZH equivalents) generate Markdown drafts through the LLM and insert them into the composer (`/dsh-voice/draft`, `voiceDrafts`).
+- **Circuit breaker and daily budget**: failing providers are skipped after repeated errors and retried after a cooldown; a daily USD budget disables cloud providers when exceeded (`circuitBreaker`, `dailyBudgetUsd`, `/status` `costSummary.todayUsd`).
+- **Voice editing of selected text**: “сократи / формально / переведи на английский/русский” rewrites the current selection via `/dsh-voice/edit` with native undo (`voiceEditing`).
+
+### Changed
+- Client bundle split further: `26-workspace.js` and `39-audio-chain.js` (39 fragments total).
+- `lib/client.js` remains within the 250 KiB build budget.
+
+### Tests
+- Added `test/features-0102.test.mjs`: guard, budget, glossary persistence, draft prompts, interim policy, new voice actions, daily cost, loudnorm, draft/edit/glossary routes. Full suite: 397/397.
+
 ## 0.10.1 (2026-12-11)
 
 ### Fixed

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.10.0 (2026-12-11)
+
+### Added
+- **Provider privacy classes and cloud warnings**: every fallback row is marked `local`, `browser`, `cloud`, or `custom`; the chain editor and recording pill warn when audio can leave the host (`provider-kinds`, `/status` `providerKinds` and `privacy`).
+- **Secret and PII redaction before cloud calls**: API keys, tokens, e-mail addresses and Luhn-valid card numbers are replaced with `[secret]`/`[email]`/`[card]` before transcript text or STT prompts reach a cloud endpoint or the harness LLM. Loopback endpoints keep raw text. Counts are audited in `~/.dsh/state/dsh-voice/redactions.jsonl`; raw values are never stored (`redactPII`, default on).
+- **Cost and failover dashboard**: per-request cloud STT cost estimates, total/recent and per-provider cost, plus a failover timeline with provider, next provider, reason and latency (`costTracking`, default on).
+- **Unified local model manager**: whisper.cpp `ggml` tiny/base/small, SenseVoice-Small and Whisper Large-v3-Turbo with pinned SHA-256, resumable `.part` downloads, mirror fallback, recursive disk usage, and install/activate/remove actions.
+- **Real Silero VAD (ONNX/WASM)**: lazy `onnxruntime-web` plus Silero VAD v5, 512-sample frames at 16 kHz, v5/v4 state shapes, and a transparent RMS/ZCR fallback. New `heuristic` engine and `vadModelUrl` setting; `/vad/status` reports `client-selectable` truthfully.
+
+### Fixed
+- **#379** SenseVoice autostart derives `--port` from `sensevoiceUrl` (default 6006); whisper autostart derives its port from `whisperUrl`.
+- **#380** `~` expansion works on Windows (`~/` and `~\`) in `transcribe_audio` roots and file paths.
+- **#292** `/status` issues the session token only to loopback callers; direct non-loopback mutations and WebSocket upgrades require a valid token.
+- **#381** The executable-bit test accepts the git index mode (`100755`) on filesystems without POSIX bits.
+- **#383** Removed the duplicated `writeJson` from host routes; all JSON responses use `no-store`.
+- **#384** Removed the unreachable `MIME_BY_EXT` fallback in `lib/tool.js`.
+
+### Changed
+- `lib/host-routes.js` split into `lib/stream-routes.js` (WebSocket upgrade and interim/final streaming) to stay under the 600-line limit.
+- Client bundle safety threshold raised to 245 KiB (hard build limit 250 KiB, store limit 262144 bytes) for the privacy/cost/model UI.
+- Docs updated: `docs/design/DESIGN.md`, `README.md`, `README.ru.md`, `README.zh.md`, `index.md`, `AGENTS.md`.
+
+### Tests
+- Added `test/privacy-cost-models.test.mjs` covering redaction, provider kinds, pricing, cost/failover/redaction stats, model catalog metadata, resumable downloads with SHA-256, cloud vs loopback polish redaction, Silero ONNX mock, and `/status` privacy fields.
+
 ## 0.9.62 (2026-12-04)
 
 - UI: добавлена нативная ссылка `⭐ Star on GitHub` в футер карточки настроек (`starCta`, `en`/`zh`). (Refs: #377)

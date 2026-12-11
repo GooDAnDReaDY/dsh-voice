@@ -177,6 +177,16 @@ Just specify the name in your fallback chain and add the corresponding API key:
 
 ---
 
+## 🔐 Privacy, Cost & Local Models (0.10.0)
+
+- **Provider privacy badges** — every fallback row is marked `local`, `browser`, `cloud`, or `custom`. A cloud warning appears in the chain editor and in the recording pill whenever audio can leave the host.
+- **Secret & PII redaction** — with `redactPII` (default on), API keys, tokens, e-mail addresses and Luhn-valid card numbers become `[secret]`, `[email]`, `[card]` before transcript text or STT prompts reach a cloud endpoint or the harness LLM. Loopback polish endpoints receive raw text. Counts go to `~/.dsh/state/dsh-voice/redactions.jsonl`; raw values are never stored.
+- **Cost & failover dashboard** — `costTracking` (default on) estimates cloud STT cost per request from audio duration and a built-in price table. The provider dashboard shows total/recent cost, per-provider cost, and the last failover attempts with reasons.
+- **Local Model Manager** — one catalog for whisper.cpp `ggml` tiny/base/small, SenseVoice-Small and Whisper Large-v3-Turbo. Every entry has a pinned SHA-256; downloads resume from `.part` files, fall back to a mirror, and show disk usage. Install, activate, or remove a model from the settings card; activation sets `whisperModel`/`sensevoiceModel` and starts the daemon.
+- **Real Silero VAD** — the default `vadEngine: "silero"` runs Silero VAD v5 through `onnxruntime-web` (512-sample frames at 16 kHz, resampled from the analyser). If WebAssembly, the runtime or the model is unavailable, the RMS/ZCR heuristic is used transparently. `vadEngine` also accepts `"heuristic"` and `"amplitude"`.
+- **Network note** — the first Silero use downloads the runtime and model from jsDelivr; set `vadModelUrl` to a self-hosted ONNX model for offline deployments. VAD never uploads audio. Cloud STT and polish calls happen only through the providers you configure.
+- **LAN access** — `GET /dsh-voice/status` issues the session token only to loopback callers. Direct non-loopback callers must present a valid `x-dsh-voice-token` for mutations and WebSocket streaming; the supported `dsh-lanmode` bridge reaches the host over loopback.
+
 ## 📦 Quick Installation
 
 ```bash

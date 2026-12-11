@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.1 (2026-12-11)
+
+### Fixed
+- Added `engines.dsh` (`^0.1.7-rc.2 || ^0.2.0-rc.1`) and `engines.node` (`>=20.12.0`) so `dsh-plugin doctor` can state the host requirement.
+- Normalized `repository.url` to `git+https://github.com/GooDAnDReaDY/dsh-voice.git`; npm no longer rewrites it during publish.
+
+### Changed
+- Removed the unused legacy `startSensevoiceInstall`; the model manager now has a single install path (`installCatalogModel`).
+- No user-facing behavior change.
+
 ## 0.10.0 (2026-12-11)
 
 ### Added

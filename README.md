@@ -36,6 +36,8 @@
 ---
 
 ## Requirements
+### Host compatibility
+DSH host: `^0.1.7-rc.2 || ^0.2.0-rc.1` (declared in `engines.dsh`).
 ### Browser Microphone & Secure Context\nModern browsers require a **Secure Context** (`https://` or `http://localhost` / `http://127.0.0.1`) for microphone capture (`navigator.mediaDevices.getUserMedia`). When accessing DSH over a local network (e.g., `http://192.168.1.x:3080` via `dsh-lanmode`), browsers will block microphone access by default. Serve DSH behind an HTTPS reverse proxy or configure browser security flags (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`) for LAN IP access.\n
 
 ## ⚡ Overview

@@ -36,6 +36,8 @@
 ---
 
 ## 运行要求
+### 主机兼容性
+DSH host: `^0.1.7-rc.2 || ^0.2.0-rc.1` (声明于 `engines.dsh`)。
 ### 浏览器麦克风与安全上下文 (Secure Context)\n现代浏览器要求在**安全上下文**（`https://` 或 `http://localhost` / `http://127.0.0.1`）下才允许调用麦克风接口（`navigator.mediaDevices.getUserMedia`）。当通过局域网以普通 HTTP 访问 DSH（如使用 `dsh-lanmode` 访问 `http://192.168.1.x:3080`）时，浏览器默认会阻止录音。在局域网环境下，请配置 HTTPS 反向代理，或在浏览器中启用标志（`chrome://flags/#unsafely-treat-insecure-origin-as-secure`）。\n
 
 ## ⚡ 插件概览

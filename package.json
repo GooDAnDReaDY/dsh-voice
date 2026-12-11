@@ -1,9 +1,13 @@
 {
   "name": "@goodandready/dsh-voice",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Voice input for DeepSeek Harness: dictation chunked by pauses and voice messages, each with its own provider fallback chain (Deepgram, Groq, HuggingFace, local whisper.cpp, plus any OpenAI-compatible API of your own).",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=20.12.0",
+    "dsh": "^0.1.7-rc.2 || ^0.2.0-rc.1"
+  },
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",
@@ -36,7 +40,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/GooDAnDReaDY/dsh-voice.git"
+    "url": "git+https://github.com/GooDAnDReaDY/dsh-voice.git"
   },
   "homepage": "https://github.com/GooDAnDReaDY/dsh-voice",
   "bugs": {

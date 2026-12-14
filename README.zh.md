@@ -36,6 +36,8 @@
 ---
 
 ## 运行要求
+### 主机兼容性
+DSH host: `^0.1.7-rc.2 || ^0.2.0-rc.1` (声明于 `engines.dsh`)。
 ### 浏览器麦克风与安全上下文 (Secure Context)\n现代浏览器要求在**安全上下文**（`https://` 或 `http://localhost` / `http://127.0.0.1`）下才允许调用麦克风接口（`navigator.mediaDevices.getUserMedia`）。当通过局域网以普通 HTTP 访问 DSH（如使用 `dsh-lanmode` 访问 `http://192.168.1.x:3080`）时，浏览器默认会阻止录音。在局域网环境下，请配置 HTTPS 反向代理，或在浏览器中启用标志（`chrome://flags/#unsafely-treat-insecure-origin-as-secure`）。\n
 
 ## ⚡ 插件概览
@@ -207,6 +209,25 @@ v0.8.18 质量审查后的修复批次（Gitea #79–#87，PR #88）：
 > - 主导航按钮（Remote、Tasks、Kanban、Scheduled Tasks）属于系统核心独立槽位，完全不受影响。
 
 ---
+
+## 🔐 隐私、成本与本地模型 (0.10.0)
+
+- **服务商隐私标记** — 备用链的每一行标注 `local`、`browser`、`cloud` 或 `custom`。当音频可能离开主机时，链路编辑器和录音胶囊会显示云端警告。
+- **密钥与个人数据脱敏** — 开启 `redactPII`（默认）时，API 密钥、令牌、邮箱和通过 Luhn 校验的卡号会在文本或 STT 提示发送到云端或 harness 模型前替换为 `[secret]`、`[email]`、`[card]`。本地 loopback 端点接收原文。`~/.dsh/state/dsh-voice/redactions.jsonl` 只记录计数，不保存原始值。
+- **成本与故障转移面板** — 开启 `costTracking`（默认）后，按音频时长和内置价目估算云端 STT 成本。面板显示总成本/近期成本、各服务商成本以及最近一次故障转移及原因。
+- **本地模型管理器** — 统一管理 whisper.cpp `ggml` tiny/base/small、SenseVoice-Small 与 Whisper Large-v3-Turbo。每个模型固定 SHA-256；下载支持 `.part` 断点续传与镜像回退，并显示磁盘占用。可在设置卡片中安装、启用或删除；启用会写入 `whisperModel`/`sensevoiceModel` 并启动守护进程。
+- **真正的 Silero VAD** — 默认 `vadEngine: "silero"` 通过 `onnxruntime-web` 运行 Silero VAD v5（16 kHz、512 采样帧，从分析器重采样）。若 WebAssembly、运行时或模型不可用，会透明回退到 RMS/ZCR 启发式。也支持 `"heuristic"` 与 `"amplitude"`。
+- **网络说明** — 首次使用 Silero 会从 jsDelivr 下载运行时和模型；离线部署可将 `vadModelUrl` 指向自托管 ONNX 模型。VAD 不会上传音频；云端 STT 与润色仅通过你配置的服务商发起。
+- **LAN 访问** — `GET /dsh-voice/status` 仅向 loopback 调用方发放会话令牌。直接的非 loopback 调用方进行写操作和 WebSocket 流式传输时必须提供有效的 `x-dsh-voice-token`；受支持的 `dsh-lanmode` 网桥通过 loopback 到达主机。
+
+## 🧠 语音动作、词汇表与预算 (0.10.4)
+
+- **语音草稿** — 说 “create issue: …”、“commit message: …”、“checklist …”、“bug: …”（中/英/俄），LLM 会把可编辑的 Markdown 草稿插入输入框。
+- **语音文本编辑** — 选中文本后说 “shorten”、“formal”、“translate to English/Russian”，通过 `/dsh-voice/edit` 改写选中内容（支持浏览器原生撤销）。
+- **工作区词汇表** — 当前草稿/会话中的术语按项目保存，并注入 STT 提示。可用 `workspaceGlossary` 关闭。
+- **音频预处理** — 浏览器高通/低通与压缩器，本地 WAV 可选 ffmpeg loudnorm。开关：`audioPreprocess`、`audioCompressor`、`audioNormalize`。
+- **云端 interim 流式** — `cloudInterim` 在无本地引擎时允许云端实时预览；`cloudInterimIntervalMs` 控制频率。
+- **可靠性控制** — `circuitBreaker` 在连续失败后暂时跳过服务商；`dailyBudgetUsd` 在达到当日预算后停止云端服务（本地/浏览器继续工作）。
 
 ## 📦 安装指南
 

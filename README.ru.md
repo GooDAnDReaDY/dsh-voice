@@ -37,10 +37,16 @@
 
 ## Требования
 ### Совместимость с хостом
-DSH host: `^0.1.7-rc.2 || ^0.2.0-rc.1` (объявлено в `engines.dsh`).
-### Доступ к микрофону и Secure Context\nСовременные веб-браузеры требуют безопасный контекст (**Secure Context**: `https://` или `http://localhost` / `http://127.0.0.1`) для захвата аудио с микрофона (`navigator.mediaDevices.getUserMedia`). При открытии DSH в локальной сети по обычному HTTP (например, `http://192.168.1.x:3080` через `dsh-lanmode`) браузер блокирует микрофон. Для работы в LAN настройте HTTPS (через reverse proxy, например caddy/nginx) либо укажите адрес в настройках браузера (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`).\n
+DSH host: 0.2.x и 0.3.x, включая предрелизы — `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0 || >=0.3.1-0 <0.4.0-0 || >=0.3.2-0 <0.4.0-0 || >=0.3.3-0 <0.4.0-0 || >=0.3.4-0 <0.4.0-0 || >=0.3.5-0 <0.4.0-0 || >=0.3.6-0 <0.4.0-0 || >=0.3.7-0 <0.4.0-0 || >=0.3.8-0 <0.4.0-0 || >=0.3.9-0 <0.4.0-0"`.
+
+### Доступ к микрофону и Secure Context
+Современные веб-браузеры требуют безопасный контекст (**Secure Context**: `https://` или `http://localhost` / `http://127.0.0.1`) для захвата аудио с микрофона (`navigator.mediaDevices.getUserMedia`). При открытии DSH в локальной сети по обычному HTTP (например, `http://192.168.1.x:3080` через `dsh-lanmode`) браузер блокирует микрофон. Для работы в LAN настройте HTTPS (через reverse proxy, например caddy/nginx) либо укажите адрес в настройках браузера (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`).
 
 ## ⚡ Обзор
+
+- **Что это:** `@goodandready/dsh-voice` — плагин голосового ввода для DeepSeek Harness: потоковая диктовка с нарезкой по паузам, голосовые сообщения и цепочки резервных STT-провайдеров (Deepgram, Groq, HuggingFace, локальный whisper.cpp, SenseVoice и собственные OpenAI-совместимые endpoint'ы).
+- **Зачем:** он убирает ручной набор в веб-интерфейсе DSH и зависимость от одного поставщика распознавания: каждая запись проходит через цепочку фолбеков, а приватность, стоимость и локальные модели управляются из одного места.
+- **Что полезного даёт:** диктовка и голосовые заметки работают без переключения приложений; при сбое или лимите облачного провайдера запись не теряется; локальные движки и режим `localOnly` позволяют работать офлайн, а редакция секретов и PII не отправляет лишнее в облако.
 
 **`dsh-voice`** добавляет полноценные голосовые возможности в веб-интерфейс **DeepSeek Harness**. Будь то непрерывная диктовка с нарезкой фраз по естественным паузам или голосовые сообщения с удобными жестами Push-to-Talk (мышь и клавиатура) — `dsh-voice` гарантирует сохранность каждой записи благодаря **автоматическим цепочкам отказоустойчивости**.
 
@@ -187,6 +193,7 @@ Quality-батч после ревью v0.8.18 (Gitea #79–#87, PR #88):
 - **Менеджер локальных моделей** — единый каталог whisper.cpp `ggml` tiny/base/small, SenseVoice-Small и Whisper Large-v3-Turbo. У каждой модели закреплён SHA-256; загрузка продолжается с `.part`, переключается на зеркало и показывает занятое место. Установка, активация и удаление — из карточки настроек; активация выставляет `whisperModel`/`sensevoiceModel` и запускает демон.
 - **Настоящий Silero VAD** — `vadEngine: "silero"` (по умолчанию) запускает Silero VAD v5 через `onnxruntime-web` (кадры 512 отсчётов на 16 кГц с ресемплингом из анализатора). Если WebAssembly, runtime или модель недоступны, прозрачно используется эвристика RMS/ZCR. Также доступны `"heuristic"` и `"amplitude"`.
 - **Сеть** — при первом использовании Silero runtime и модель скачиваются с jsDelivr; для офлайна укажите `vadModelUrl` на собственный ONNX-файл. Сам VAD аудио никуда не отправляет. Облачные STT и polish работают только через настроенных вами провайдеров.
+- **Режим только локально** — `localOnly` оставляет в обеих цепочках только локальные движки: `local-whisper`, `sensevoice` и `browser-webgpu`. Облачные и custom-провайдеры пропускаются; если локального движка не осталось, запрос отклоняется, а не уходит молча в облако.
 - **LAN-доступ** — `GET /dsh-voice/status` выдаёт session token только loopback-вызовам. Прямые non-loopback вызовы обязаны передавать валидный `x-dsh-voice-token` для мутаций и WebSocket; поддерживаемый мост `dsh-lanmode` приходит на хост через loopback.
 
 ## 🧠 Голосовые действия, словарь и бюджеты (0.10.4)
@@ -253,14 +260,22 @@ dsh plugin --profile web add @goodandready/dsh-voice
 ## 🤖 Инструмент агента и HTTP API
 
 ### Инструмент агента (`transcribe_audio`)
-Регистрирует `transcribe_audio(file_path, language?)` в `ctx.tools` (с проверкой границ разрешённых каталогов `allowedAudioDirs` / `~/.dsh` / `tmpdir` / `cwd`, защитой от симлинков и валидацией сигнатур аудиофайлов), позволяя агентам распознавать аудиофайлы, интервью и записи с диска.
+Регистрирует `transcribe_audio(file_path, language?)` в `ctx.tools` (с проверкой границ разрешённых каталогов `allowedAudioDirs`, `~/.dsh` и системного `tmpdir` (`os.tmpdir()`); рабочий каталог процесса никогда не входит в разрешённые корни, с защитой от симлинков и валидацией сигнатур аудиофайлов), позволяя агентам распознавать аудиофайлы, интервью и записи с диска.
 
-### Внутренние HTTP эндпоинты
+### Внутренние HTTP и WebSocket эндпоинты
+* `WebSocket /dsh-voice/ws/stream` — канал RFC 6455 (HTTP Upgrade) для потоковой диктовки: промежуточные превью (`{ type: 'interim', text }`) и финальный текст (`{ type: 'final', text, action, provider }`). Проверка через `hasSameOrigin` или `x-dsh-voice-token` (#282, #292).
 * `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode }` → `{ ok, text, provider, tookMs }`
 * `POST /dsh-voice/polish` — `{ text }` → `{ ok, text }`
-* `GET /dsh-voice/status` — состояние демонов, цепочки, конфигурация SenseVoice, реалтайма и effectiveSensevoiceProvider.
-* `GET/PUT /dsh-voice/config` — получение и сохранение конфигурации плагина.
-* `GET/POST /dsh-voice/sensevoice-installer` — статус и установка модели SenseVoice в 1 клик.
+* `GET /dsh-voice/status` — состояние демонов, цепочки, конфигурация SenseVoice, реалтайма и effectiveSensevoiceProvider. Требует доверенного same-origin или loopback-вызова; `sessionToken` выдаётся только loopback-вызовам (#292).
+* `GET/PUT/POST /dsh-voice/config` — получение и сохранение конфигурации плагина с ротацией session token (#292).
+* `GET/POST /dsh-voice/sensevoice-installer` — статус и установка модели SenseVoice в 1 клик (защита `isTrustedCaller`, пути моделей редактируются).
+* `GET/POST /dsh-voice/glossary?key=...` — чтение и объединение проектного STT-словаря.
+* `POST /dsh-voice/draft` — Markdown-черновики issue/commit/чеклиста/бага.
+* `POST /dsh-voice/edit` — переписывание выделенного текста.
+* `GET /dsh-voice/providers/health` — снимок задержки и здоровья провайдеров.
+* `GET /dsh-voice/vad/status` — доступные VAD-движки и URL модели.
+* `GET /dsh-voice/diagnostics/export` — обезличенный диагностический отчёт.
+* `POST /dsh-voice/benchmark` — аппаратный RTF-бенчмарк (только loopback).
 * `POST /api/dsh-voice/update` — запуск обновления плагина до актуальной версии из npm (с проверкой прав и блокировки профиля).
 * `GET /api/dsh-voice/update` — проверка наличия обновлений.
 

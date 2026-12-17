@@ -37,8 +37,10 @@
 
 ## 运行要求
 ### 主机兼容性
-DSH host: `^0.1.7-rc.2 || ^0.2.0-rc.1` (声明于 `engines.dsh`)。
-### 浏览器麦克风与安全上下文 (Secure Context)\n现代浏览器要求在**安全上下文**（`https://` 或 `http://localhost` / `http://127.0.0.1`）下才允许调用麦克风接口（`navigator.mediaDevices.getUserMedia`）。当通过局域网以普通 HTTP 访问 DSH（如使用 `dsh-lanmode` 访问 `http://192.168.1.x:3080`）时，浏览器默认会阻止录音。在局域网环境下，请配置 HTTPS 反向代理，或在浏览器中启用标志（`chrome://flags/#unsafely-treat-insecure-origin-as-secure`）。\n
+DSH host: 0.2.x 与 0.3.x，包括预发布版本 — `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0 || >=0.3.1-0 <0.4.0-0 || >=0.3.2-0 <0.4.0-0 || >=0.3.3-0 <0.4.0-0 || >=0.3.4-0 <0.4.0-0 || >=0.3.5-0 <0.4.0-0 || >=0.3.6-0 <0.4.0-0 || >=0.3.7-0 <0.4.0-0 || >=0.3.8-0 <0.4.0-0 || >=0.3.9-0 <0.4.0-0"`.
+
+### 浏览器麦克风与安全上下文 (Secure Context)
+现代浏览器要求在**安全上下文**（`https://` 或 `http://localhost` / `http://127.0.0.1`）下才允许调用麦克风接口（`navigator.mediaDevices.getUserMedia`）。当通过局域网以普通 HTTP 访问 DSH（如使用 `dsh-lanmode` 访问 `http://192.168.1.x:3080`）时，浏览器默认会阻止录音。在局域网环境下，请配置 HTTPS 反向代理，或在浏览器中启用标志（`chrome://flags/#unsafely-treat-insecure-origin-as-secure`）。
 
 ## ⚡ 插件概览
 
@@ -97,6 +99,24 @@ graph LR
 
 ---
 
+## 📝 架构与功能 (0.9.x)
+
+10 项功能史诗与 SenseVoice 一键安装（Issue #129）：
+
+| 领域 | 功能 | 说明 |
+|---|---|---|
+| 本地 ASR | **一键安装 SenseVoice-Small** | 通过主机 loopback 端点自动下载并解压 `model.int8.onnx` 与 `tokens.txt` 到 `~/.dsh/models/sensevoice`。 |
+| 轮流发言 | **Gated 模式** | 助手音频开始时（`dsh:tts:start`）自动静音麦克风，结束时（`dsh:tts:stop`）恢复，消除声学反馈。 |
+| 打断 | **Barge-In** | 用户开始说话时立即通知助手 TTS 暂停并中止当前语音播放。 |
+| 反馈 | **Ghost 实时预览** | 识别过程中在输入框胶囊内显示半透明的实时文字预览。 |
+| 倒计时 | **SVG 静默环** | 圆形 SVG 进度环直观显示自动发送剩余时间。 |
+| 控制 | **免手操作** | 语音控制词（“发送”、“取消”、“清空”、“换行”）直接触发操作，而不会变成消息文本。 |
+| 提示 | **结构化提示** | 语音回答自动匹配并提交当前 harness 交互提示中的选项。 |
+| 词汇 | **IT 术语规范化** | 自动把口语化的开发者术语纠正为标准拼写（GitHub、Docker、Kubernetes 等），并支持设置中的自定义词典。 |
+| 配置 | **独立开关** | 每项增强功能在设置卡片中都有独立开关，并使用原生 `--dsw-alias-*` 主题令牌。 |
+
+---
+
 ## 📝 0.8.19 更新说明
 
 v0.8.18 质量审查后的修复批次（Gitea #79–#87，PR #88）：
@@ -122,52 +142,63 @@ v0.8.18 质量审查后的修复批次（Gitea #79–#87，PR #88）：
 | **鼠标对讲** | 长按 <kbd>🌊 声波</kbd> | 按住录音；松开发送，光标拖出按钮区域取消 |
 | **键盘对讲** | 按住 <kbd>Ctrl</kbd> | 免鼠标快捷 Push-to-Talk 录音；按 <kbd>Esc</kbd> 取消 |
 
+> [!TIP]
+> 键盘修饰键可在设置中修改（`hotkey`: `Control`、`Alt`、`Shift` 或任意 `KeyboardEvent.code`）。
+
 ---
 
 ## 🛠️ 服务商矩阵
 
 | 服务商标识 | 对应引擎 | 默认模型 | 环境变量凭据 | 特性说明 |
 |---|---|---|---|---|
+| `browser-webgpu` | 浏览器内 WebGPU/WASM Whisper | `onnx-community/whisper-tiny` | *无需密钥* | 100% 私密的离线客户端 GPU 转写；失败时自动回退到服务端备用链 |
 | `browser` | Web Speech API | 浏览器原生引擎 | *无需密钥* | 零延迟同声字幕输出（依赖浏览器厂商云端解析；非离线本地） |
 | `deepgram` | Deepgram API | `nova-2` | `DEEPGRAM_API_KEY` | 极速高精云端转写 |
 | `groq` | Groq Whisper | `whisper-large-v3-turbo` | `GROQ_API_KEY` | 毫秒级极速推理 |
 | `hf` | HuggingFace Inference | `openai/whisper-large-v3` | `HF_TOKEN` | 经典高精度开源模型 |
 | `local-whisper` | 本地 whisper.cpp | 启动参数指定 | *无需密钥* | 100% 离线私密运行 |
-| `sensevoice` | SenseVoice-ONNX / Sherpa-ONNX | `SenseVoiceSmall` | *无需密钥* | 超快速（~50ms）本地非自回归 STT |
+| `sensevoice` | SenseVoice-ONNX / Sherpa-ONNX | `SenseVoiceSmall` | *无需密钥* | 超快速（~50ms）本地非自回归 STT；支持 Rockchip RK3588 NPU（rknpu）、OpenVINO、CUDA |
+
+### 🚀 开箱即用预设 (Plug & Play)
+
+在备用链中填写名称并配置对应的 API 密钥即可：
+* `openai` (`whisper-1`) → `OPENAI_API_KEY`
+* `siliconflow` (`SenseVoiceSmall`) → `SILICONFLOW_API_KEY`
+* `mistral` (`voxtral-mini-latest`) → `MISTRAL_API_KEY`
+* `openrouter` (`google/gemini-2.5-flash`) → `OPENROUTER_API_KEY`
+* `deepinfra` (`whisper-large-v3-turbo`) → `DEEPINFRA_API_KEY`
+* `fireworks` (`whisper-v3-turbo`) → `FIREWORKS_API_KEY`
 
 ---
 
-## 🤖 智能体工具与 HTTP 端点
+## 🔐 隐私、成本与本地模型 (0.10.0)
 
-### 智能体工具 (`transcribe_audio`)
-在 `ctx.tools` 中注册 `transcribe_audio(file_path, language?)`，允许智能体直接读取和转写本地音频文件。包含严格的目录边界检查（`allowedAudioDirs`、`~/.dsh`、`tmpdir`、`cwd`）、符号链接越界防护以及音频特征码（magic bytes）校验。
+- **服务商隐私标记** — 备用链的每一行标注 `local`、`browser`、`cloud` 或 `custom`。当音频可能离开主机时，链路编辑器和录音胶囊会显示云端警告。
+- **密钥与个人数据脱敏** — 开启 `redactPII`（默认）时，API 密钥、令牌、邮箱和通过 Luhn 校验的卡号会在文本或 STT 提示发送到云端或 harness 模型前替换为 `[secret]`、`[email]`、`[card]`。本地 loopback 端点接收原文。`~/.dsh/state/dsh-voice/redactions.jsonl` 只记录计数，不保存原始值。
+- **成本与故障转移面板** — 开启 `costTracking`（默认）后，按音频时长和内置价目估算云端 STT 成本。面板显示总成本/近期成本、各服务商成本以及最近一次故障转移及原因。
+- **本地模型管理器** — 统一管理 whisper.cpp `ggml` tiny/base/small、SenseVoice-Small 与 Whisper Large-v3-Turbo。每个模型固定 SHA-256；下载支持 `.part` 断点续传与镜像回退，并显示磁盘占用。可在设置卡片中安装、启用或删除；启用会写入 `whisperModel`/`sensevoiceModel` 并启动守护进程。
+- **真正的 Silero VAD** — 默认 `vadEngine: "silero"` 通过 `onnxruntime-web` 运行 Silero VAD v5（16 kHz、512 采样帧，从分析器重采样）。若 WebAssembly、运行时或模型不可用，会透明回退到 RMS/ZCR 启发式。也支持 `"heuristic"` 与 `"amplitude"`。
+- **网络说明** — 首次使用 Silero 会从 jsDelivr 下载运行时和模型；离线部署可将 `vadModelUrl` 指向自托管 ONNX 模型。VAD 不会上传音频；云端 STT 与润色仅通过你配置的服务商发起。
+- **仅本地模式** — `localOnly` 将两条链路限制为本地引擎：`local-whisper`、`sensevoice` 与 `browser-webgpu`。云端与自定义服务商会被跳过；若没有可用本地引擎，请求会被拒绝，而不会静默发往云端。
+- **LAN 访问** — `GET /dsh-voice/status` 仅向 loopback 调用方发放会话令牌。直接的非 loopback 调用方进行写操作和 WebSocket 流式传输时必须提供有效的 `x-dsh-voice-token`；受支持的 `dsh-lanmode` 网桥通过 loopback 到达主机。
 
-### 内部 HTTP 端点
+## 🧠 语音动作、词汇表与预算 (0.10.4)
 
-* `POST /dsh-voice/transcribe` — 音频转写：`{ dataBase64, mimeType, mode }` → `{ ok, text, provider, tookMs }`
-* `POST /dsh-voice/polish` — 文本模型润色：`{ text }` → `{ ok, text }`
-* `GET /dsh-voice/status` — 查询后端状态、服务商健康度、SenseVoice 及 effectiveSensevoiceProvider
-* `GET /dsh-voice/config` — 获取插件运行时配置快照
-* `PUT /dsh-voice/config` — 跨网络安全持久化更新插件配置
-* `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 一键模型安装状态与触发接口（受 `isTrustedCaller` 保护，绝对路径脱敏）
-* `POST /api/dsh-voice/update` — 触发插件自动更新至 npm 最新兼容版本（受本地调用与锁校验保护）
-* `GET /api/dsh-voice/update` — 获取更新检查状态与版本信息
+- **语音草稿** — 说 “create issue: …”、“commit message: …”、“checklist …”、“bug: …”（中/英/俄），LLM 会把可编辑的 Markdown 草稿插入输入框。
+- **语音文本编辑** — 选中文本后说 “shorten”、“formal”、“translate to English/Russian”，通过 `/dsh-voice/edit` 改写选中内容（支持浏览器原生撤销）。
+- **工作区词汇表** — 当前草稿/会话中的术语按项目保存，并注入 STT 提示。可用 `workspaceGlossary` 关闭。
+- **音频预处理** — 浏览器高通/低通与压缩器，本地 WAV 可选 ffmpeg loudnorm。开关：`audioPreprocess`、`audioCompressor`、`audioNormalize`。
+- **云端 interim 流式** — `cloudInterim` 在无本地引擎时允许云端实时预览；`cloudInterimIntervalMs` 控制频率。
+- **可靠性控制** — `circuitBreaker` 在连续失败后暂时跳过服务商；`dailyBudgetUsd` 在达到当日预算后停止云端服务（本地/浏览器继续工作）。
 
-### 🔒 配置文件锁与受控操作员恢复机制
-在安装或更新插件时，DeepSeek Harness 使用 `<profile-dir>/package.json.lock`（例如 `~/.dsh/profiles/<profile>/package.json.lock`）协调并发操作。
-* **规范竞争者策略**: 竞争者进程绝不删除现有的锁定文件。禁止竞争者自动清理残留锁，以杜绝 TOCTOU 竞态条件并避免破坏配置文件状态。
-* **诊断信息**: 若存在 lock 文件，更新请求将返回 `409 Conflict` 并附带诊断说明：
-  - 若由活跃进程持有，则报告其 PID。
-  - 若遭遇文件系统访问错误（`EACCES`、`EIO`），则安全失败（fail-closed）并保留错误码。文件系统错误需要检查磁盘健康度、目录权限或挂载选项——**请勿**因 `EACCES`/`EIO` 错误而删除锁文件。
-* **受控操作员恢复流程**:
-  若先前安装进程异常终止（如 OOM 终止或系统断电）留下僵死锁，必须由操作员按以下受控流程进行清理：
-  1. **建立独占维护窗口**: 确保目标配置文件当前没有正在运行或计划启动的并发安装任务（CLI 命令 `dsh plugin add`、Web UI 交互或自动更新器）。
-  2. **确认静止状态与无活跃属主**: 通过 `pgrep`、`ps`、`fuser` 或 `lsof` 确认目标配置文件目录下确实没有正在执行包操作的活跃进程。仅凭锁文件存在时间较长或 PID 未能解析**不足以**作为删除依据，前提必须是彻底排除其他进程启动的可能。若无法确认静止状态，切勿删除。
-  3. **安全删除已确认的孤立锁**: 只有在完全确认锁文件已孤立且处于维护窗口期时，才允许由操作员手动删除该特定锁文件（严禁使用递归或 force 标志）：
-     ```bash
-     rm ~/.dsh/profiles/<profile>/package.json.lock
-     ```
-  4. **恢复正常运行**: 重新开启安装通道并重试插件更新。
+## 📦 安装指南
+
+```bash
+dsh plugin --profile web add @goodandready/dsh-voice
+```
+
+> [!IMPORTANT]
+> 安装后请重启 DSH Web UI（`systemctl --user restart dsh-web`）并刷新浏览器标签页。
 
 ---
 
@@ -208,32 +239,48 @@ v0.8.18 质量审查后的修复批次（Gitea #79–#87，PR #88）：
 > - 底层语音功能（快捷键对讲 `hotkey: Control`、VAD 停顿检测及转写链路）保持完全可用。
 > - 主导航按钮（Remote、Tasks、Kanban、Scheduled Tasks）属于系统核心独立槽位，完全不受影响。
 
+> **语言处理说明**：`language: ""`（默认）由服务商自动检测语言。俄语数字归一化（`wordsToDigits`）与标准俄语技术俚语词典仅在选定或自动识别为俄语时启用，不会改写其他语言。
+
 ---
 
-## 🔐 隐私、成本与本地模型 (0.10.0)
+## 🤖 智能体工具与 HTTP API
 
-- **服务商隐私标记** — 备用链的每一行标注 `local`、`browser`、`cloud` 或 `custom`。当音频可能离开主机时，链路编辑器和录音胶囊会显示云端警告。
-- **密钥与个人数据脱敏** — 开启 `redactPII`（默认）时，API 密钥、令牌、邮箱和通过 Luhn 校验的卡号会在文本或 STT 提示发送到云端或 harness 模型前替换为 `[secret]`、`[email]`、`[card]`。本地 loopback 端点接收原文。`~/.dsh/state/dsh-voice/redactions.jsonl` 只记录计数，不保存原始值。
-- **成本与故障转移面板** — 开启 `costTracking`（默认）后，按音频时长和内置价目估算云端 STT 成本。面板显示总成本/近期成本、各服务商成本以及最近一次故障转移及原因。
-- **本地模型管理器** — 统一管理 whisper.cpp `ggml` tiny/base/small、SenseVoice-Small 与 Whisper Large-v3-Turbo。每个模型固定 SHA-256；下载支持 `.part` 断点续传与镜像回退，并显示磁盘占用。可在设置卡片中安装、启用或删除；启用会写入 `whisperModel`/`sensevoiceModel` 并启动守护进程。
-- **真正的 Silero VAD** — 默认 `vadEngine: "silero"` 通过 `onnxruntime-web` 运行 Silero VAD v5（16 kHz、512 采样帧，从分析器重采样）。若 WebAssembly、运行时或模型不可用，会透明回退到 RMS/ZCR 启发式。也支持 `"heuristic"` 与 `"amplitude"`。
-- **网络说明** — 首次使用 Silero 会从 jsDelivr 下载运行时和模型；离线部署可将 `vadModelUrl` 指向自托管 ONNX 模型。VAD 不会上传音频；云端 STT 与润色仅通过你配置的服务商发起。
-- **LAN 访问** — `GET /dsh-voice/status` 仅向 loopback 调用方发放会话令牌。直接的非 loopback 调用方进行写操作和 WebSocket 流式传输时必须提供有效的 `x-dsh-voice-token`；受支持的 `dsh-lanmode` 网桥通过 loopback 到达主机。
+### 智能体工具 (`transcribe_audio`)
+在 `ctx.tools` 中注册 `transcribe_audio(file_path, language?)`，允许智能体直接读取和转写本地音频文件。包含严格的目录边界检查（`allowedAudioDirs`、`~/.dsh` 与系统 `tmpdir`（`os.tmpdir()`）；进程工作目录永远不是允许的根目录）、符号链接越界防护以及音频特征码（magic bytes）校验。
 
-## 🧠 语音动作、词汇表与预算 (0.10.4)
+### 内部 HTTP 与 WebSocket 端点
 
-- **语音草稿** — 说 “create issue: …”、“commit message: …”、“checklist …”、“bug: …”（中/英/俄），LLM 会把可编辑的 Markdown 草稿插入输入框。
-- **语音文本编辑** — 选中文本后说 “shorten”、“formal”、“translate to English/Russian”，通过 `/dsh-voice/edit` 改写选中内容（支持浏览器原生撤销）。
-- **工作区词汇表** — 当前草稿/会话中的术语按项目保存，并注入 STT 提示。可用 `workspaceGlossary` 关闭。
-- **音频预处理** — 浏览器高通/低通与压缩器，本地 WAV 可选 ffmpeg loudnorm。开关：`audioPreprocess`、`audioCompressor`、`audioNormalize`。
-- **云端 interim 流式** — `cloudInterim` 在无本地引擎时允许云端实时预览；`cloudInterimIntervalMs` 控制频率。
-- **可靠性控制** — `circuitBreaker` 在连续失败后暂时跳过服务商；`dailyBudgetUsd` 在达到当日预算后停止云端服务（本地/浏览器继续工作）。
+* `WebSocket /dsh-voice/ws/stream` — RFC 6455 流式通道（HTTP Upgrade），用于实时听写：中间预览（`{ type: 'interim', text }`）与最终文本（`{ type: 'final', text, action, provider }`）。通过 `hasSameOrigin` 或 `x-dsh-voice-token` 校验（#282, #292）。
+* `POST /dsh-voice/transcribe` — 音频转写：`{ dataBase64, mimeType, mode }` → `{ ok, text, provider, tookMs }`
+* `POST /dsh-voice/polish` — 文本模型润色：`{ text }` → `{ ok, text }`
+* `GET /dsh-voice/status` — 查询后端状态、服务商健康度、SenseVoice 及 effectiveSensevoiceProvider。仅接受受信任的 same-origin 或 loopback 调用；`sessionToken` 只发放给 loopback 调用方（#292）。
+* `GET/PUT/POST /dsh-voice/config` — 获取并跨网络安全持久化插件配置，自动轮换 session token（#292）。
+* `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 一键模型安装状态与触发接口（受 `isTrustedCaller` 保护，模型路径脱敏）。
+* `GET/POST /dsh-voice/glossary?key=...` — 读取并合并项目级 STT 词汇表。
+* `POST /dsh-voice/draft` — 生成 issue/commit/checklist/bug 的 Markdown 草稿。
+* `POST /dsh-voice/edit` — 改写选中的文本。
+* `GET /dsh-voice/providers/health` — 服务商延迟与健康快照。
+* `GET /dsh-voice/vad/status` — 可选的 VAD 引擎与模型 URL。
+* `GET /dsh-voice/diagnostics/export` — 匿名化诊断报告。
+* `POST /dsh-voice/benchmark` — 硬件 RTF 基准测试（仅限 loopback）。
+* `POST /api/dsh-voice/update` — 触发插件自动更新至 npm 最新兼容版本（受本地调用与锁校验保护）。
+* `GET /api/dsh-voice/update` — 获取更新检查状态与版本信息。
 
-## 📦 安装指南
-
-```bash
-dsh plugin --profile web add @goodandready/dsh-voice
-```
+### 🔒 配置文件锁与受控操作员恢复机制
+在安装或更新插件时，DeepSeek Harness 使用 `<profile-dir>/package.json.lock`（例如 `~/.dsh/profiles/<profile>/package.json.lock`）协调并发操作。
+* **规范竞争者策略**: 竞争者进程绝不删除现有的锁定文件。禁止竞争者自动清理残留锁，以杜绝 TOCTOU 竞态条件并避免破坏配置文件状态。
+* **诊断信息**: 若存在 lock 文件，更新请求将返回 `409 Conflict` 并附带诊断说明：
+  - 若由活跃进程持有，则报告其 PID。
+  - 若遭遇文件系统访问错误（`EACCES`、`EIO`），则安全失败（fail-closed）并保留错误码。文件系统错误需要检查磁盘健康度、目录权限或挂载选项——**请勿**因 `EACCES`/`EIO` 错误而删除锁文件。
+* **受控操作员恢复流程**:
+  若先前安装进程异常终止（如 OOM 终止或系统断电）留下僵死锁，必须由操作员按以下受控流程进行清理：
+  1. **建立独占维护窗口**: 确保目标配置文件当前没有正在运行或计划启动的并发安装任务（CLI 命令 `dsh plugin add`、Web UI 交互或自动更新器）。
+  2. **确认静止状态与无活跃属主**: 通过 `pgrep`、`ps`、`fuser` 或 `lsof` 确认目标配置文件目录下确实没有正在执行包操作的活跃进程。仅凭锁文件存在时间较长或 PID 未能解析**不足以**作为删除依据，前提必须是彻底排除其他进程启动的可能。若无法确认静止状态，切勿删除。
+  3. **安全删除已确认的孤立锁**: 只有在完全确认锁文件已孤立且处于维护窗口期时，才允许由操作员手动删除该特定锁文件（严禁使用递归或 force 标志）：
+     ```bash
+     rm ~/.dsh/profiles/<profile>/package.json.lock
+     ```
+  4. **恢复正常运行**: 重新开启安装通道并重试插件更新。
 
 ---
 

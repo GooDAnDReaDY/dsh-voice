@@ -26,10 +26,12 @@ Thumbs.db
 .vscode/
 *.swp
 
-# Internal planning, guidelines & testing notes (issue #120)
+# Agent tooling artifacts (issue #401)
+.commandcode/
+.mimosa/
+
+# Internal planning working files (issue #120; docs/ is versioned since #401)
 .planning/
-docs/plans/
-docs/testing/
 
 # Release artifacts & worktrees (issue #154)
 *.tgz

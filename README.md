@@ -37,8 +37,10 @@
 
 ## Requirements
 ### Host compatibility
-DSH host: `^0.1.7-rc.2 || ^0.2.0-rc.1` (declared in `engines.dsh`).
-### Browser Microphone & Secure Context\nModern browsers require a **Secure Context** (`https://` or `http://localhost` / `http://127.0.0.1`) for microphone capture (`navigator.mediaDevices.getUserMedia`). When accessing DSH over a local network (e.g., `http://192.168.1.x:3080` via `dsh-lanmode`), browsers will block microphone access by default. Serve DSH behind an HTTPS reverse proxy or configure browser security flags (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`) for LAN IP access.\n
+DSH host: 0.2.x and 0.3.x, including pre-releases — `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0 || >=0.3.1-0 <0.4.0-0 || >=0.3.2-0 <0.4.0-0 || >=0.3.3-0 <0.4.0-0 || >=0.3.4-0 <0.4.0-0 || >=0.3.5-0 <0.4.0-0 || >=0.3.6-0 <0.4.0-0 || >=0.3.7-0 <0.4.0-0 || >=0.3.8-0 <0.4.0-0 || >=0.3.9-0 <0.4.0-0"`.
+
+### Browser Microphone & Secure Context
+Modern browsers require a **Secure Context** (`https://` or `http://localhost` / `http://127.0.0.1`) for microphone capture (`navigator.mediaDevices.getUserMedia`). When accessing DSH over a local network (e.g., `http://192.168.1.x:3080` via `dsh-lanmode`), browsers will block microphone access by default. Serve DSH behind an HTTPS reverse proxy or configure browser security flags (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`) for LAN IP access.
 
 ## ⚡ Overview
 
@@ -187,6 +189,7 @@ Just specify the name in your fallback chain and add the corresponding API key:
 - **Local Model Manager** — one catalog for whisper.cpp `ggml` tiny/base/small, SenseVoice-Small and Whisper Large-v3-Turbo. Every entry has a pinned SHA-256; downloads resume from `.part` files, fall back to a mirror, and show disk usage. Install, activate, or remove a model from the settings card; activation sets `whisperModel`/`sensevoiceModel` and starts the daemon.
 - **Real Silero VAD** — the default `vadEngine: "silero"` runs Silero VAD v5 through `onnxruntime-web` (512-sample frames at 16 kHz, resampled from the analyser). If WebAssembly, the runtime or the model is unavailable, the RMS/ZCR heuristic is used transparently. `vadEngine` also accepts `"heuristic"` and `"amplitude"`.
 - **Network note** — the first Silero use downloads the runtime and model from jsDelivr; set `vadModelUrl` to a self-hosted ONNX model for offline deployments. VAD never uploads audio. Cloud STT and polish calls happen only through the providers you configure.
+- **Local-only mode** — `localOnly` filters both chains to the local engines: `local-whisper`, `sensevoice`, and `browser-webgpu`. Cloud and custom providers are skipped; when no local engine remains, the request is rejected instead of silently going to the cloud.
 - **LAN access** — `GET /dsh-voice/status` issues the session token only to loopback callers. Direct non-loopback callers must present a valid `x-dsh-voice-token` for mutations and WebSocket streaming; the supported `dsh-lanmode` bridge reaches the host over loopback.
 
 ## 🧠 Voice Actions, Glossary & Budgets (0.10.4)
@@ -253,16 +256,22 @@ Open **Settings → Plugins → Plugin settings → Voice** in the Web UI:
 ## 🤖 Agent Tool & HTTP API
 
 ### Agent Tool (`transcribe_audio`)
-Registers `transcribe_audio(file_path, language?)` in `ctx.tools`, allowing agents to analyze audio files, interview recordings, and voice notes directly from disk. Path containment is strictly enforced against allowed directories (`allowedAudioDirs`, `~/.dsh`, `tmpdir`, `cwd`) with symlink traversal escape prevention and magic-byte audio format validation.
+Registers `transcribe_audio(file_path, language?)` in `ctx.tools`, allowing agents to analyze audio files, interview recordings, and voice notes directly from disk. Path containment is strictly enforced against the configured `allowedAudioDirs`, `~/.dsh`, and the system `tmpdir` (`os.tmpdir()`) — the process working directory is never an allowed root — with symlink traversal escape prevention and magic-byte audio format validation.
 
 ### Internal HTTP & WebSocket Endpoints
 * `WebSocket /dsh-voice/ws/stream` — RFC 6455 WebSocket streaming channel (HTTP Upgrade) for real-time dictation with interim transcription previews (`{ type: 'interim', text }`) and final transcript dispatch (`{ type: 'final', text, action, provider }`). Authenticated via `hasSameOrigin` or `x-dsh-voice-token` (#282, #292).
 * `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode }` → `{ ok, text, provider, tookMs }`
 * `POST /dsh-voice/polish` — `{ text }` → `{ ok, text }`
-* `GET /dsh-voice/status` — Returns daemon status, active chains, SenseVoice and `effectiveSensevoiceProvider`. Emits `sessionToken` exclusively to verified same-origin callers (#292).
-* `GET /dsh-voice/config` — Returns live plugin configuration snapshot.
-* `PUT /dsh-voice/config` — Updates and persists plugin configuration across network with automatic session token rotation (#292).
+* `GET /dsh-voice/status` — Returns daemon status, active chains, SenseVoice and `effectiveSensevoiceProvider`. Requires a trusted same-origin or loopback caller; emits `sessionToken` exclusively to loopback callers (#292).
+* `GET/PUT/POST /dsh-voice/config` — Reads live configuration; `PUT`/`POST` persist it across the network with automatic session token rotation (#292).
 * `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 1-click model installation status and trigger (protected by `isTrustedCaller`, model paths redacted).
+* `GET/POST /dsh-voice/glossary?key=...` — Per-project STT glossary read and merge.
+* `POST /dsh-voice/draft` — Issue/commit/checklist/bug Markdown drafts.
+* `POST /dsh-voice/edit` — Rewrite the selected text.
+* `GET /dsh-voice/providers/health` — Provider latency and health snapshot.
+* `GET /dsh-voice/vad/status` — Client-selectable VAD engines and model URL.
+* `GET /dsh-voice/diagnostics/export` — Anonymized diagnostics report.
+* `POST /dsh-voice/benchmark` — Hardware RTF benchmark (loopback only).
 * `POST /api/dsh-voice/update` — Triggers plugin self-update to latest compatible npm version (protected by local caller verification and profile lock check).
 * `GET /api/dsh-voice/update` — Returns update check status (current version, latest version, updateAvailable).
 

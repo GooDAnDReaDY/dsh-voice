@@ -1,3 +1,7 @@
+## 0.10.8 (2026-12-19)
+
+- DSH 0.3 Desktop (#447): write/session guards accept the host-verified dsh-desktop-session cookie on loopback, and updater accepts missing Origin with that cookie; legacy checks remain.
+
 # Changelog
 ## 0.10.7 (2026-12-17)
 

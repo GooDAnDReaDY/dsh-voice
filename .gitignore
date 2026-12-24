@@ -39,3 +39,4 @@ Thumbs.db
 
 lib/*.debug.js
 lib/*.map.json
+openwiki/

@@ -1,6 +1,6 @@
 {
   "name": "@goodandready/dsh-voice",
-  "version": "0.10.8",
+  "version": "0.10.9",
   "description": "Voice input for DeepSeek Harness: dictation chunked by pauses and voice messages, each with its own provider fallback chain (Deepgram, Groq, HuggingFace, local whisper.cpp, plus any OpenAI-compatible API of your own).",
   "license": "MIT",
   "type": "module",
@@ -18,12 +18,15 @@
   },
   "files": [
     "lib/*.js",
+    "lib/kit/**",
     "cordis.patch.yml",
     "README.md",
     "README.zh.md",
     "README.ru.md",
     "LICENSE",
-    "locale/*.json"
+    "locale/*.json",
+    "CHANGELOG.md",
+    "SECURITY.md"
   ],
   "keywords": [
     "dsh",
@@ -40,7 +43,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/GooDAnDReaDY/dsh-voice.git"
+    "url": "https://github.com/GooDAnDReaDY/dsh-voice.git"
   },
   "homepage": "https://github.com/GooDAnDReaDY/dsh-voice",
   "bugs": {
@@ -53,7 +56,8 @@
     "pretest": "node scripts/build-client.mjs && node scripts/lint.mjs && node scripts/pack-check.mjs && node scripts/check-client-budget.mjs",
     "lint": "node scripts/lint.mjs",
     "pack:check": "node scripts/pack-check.mjs",
-    "check:budget": "node scripts/check-client-budget.mjs"
+    "check:budget": "node scripts/check-client-budget.mjs",
+    "check:self": "node scripts/dsh-plugin-check.mjs --root ."
   },
   "dsh": {
     "bundle": {

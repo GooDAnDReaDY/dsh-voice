@@ -1,3 +1,9 @@
+## [0.10.9] - 2026-12-24
+
+### Added
+- Vendored internal dsh-plugin-kit 0.2.0 into lib/kit/ (no runtime package dependency).
+- Standard files and scripts/dsh-plugin-check.mjs; npm run check:self.
+
 ## 0.10.8 (2026-12-19)
 
 - DSH 0.3 Desktop (#447): write/session guards accept the host-verified dsh-desktop-session cookie on loopback, and updater accepts missing Origin with that cookie; legacy checks remain.

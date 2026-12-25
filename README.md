@@ -102,6 +102,11 @@ graph LR
 * 🧩 **Structured Prompt Voice Selection** *(0.8.32)*: Spoken options automatically select buttons in interactive assistant choice prompts.
 * 📖 **Developer Lexicon & IT Jargon Correction** *(0.8.32)*: Phonetic normalization for developer slang (GitHub, Docker, Kubernetes, pnpm) with customizable settings dictionary.
 * 🌊 **Liquid Wave & Dynamic Orb Visualizer** *(0.8.12)*: Smooth animated audio visualization in the recording pill with real-time mic volume reactivity. Switch between organic multi-layer liquid waves, pulsating radiant orb, classic bars, or off.
+* ☁️ **Cloud Live Streaming (#453)** *(0.10.10)*: `cloudStreaming` holds one Deepgram Live WebSocket per dictation session — interim and final text come from the same connection (the API key travels in the WebSocket subprotocol, never in the URL) and the host falls back to the regular HTTP chunk path on any error. `cloudStreamingProvider: auto | deepgram`; disabled by `localOnly` and honours `deepgramBaseUrl` for proxies/gateways.
+* 🎧 **Local Incremental Streaming (#457)** *(0.10.10)*: `localStreaming` re-transcribes the growing audio buffer in windows every `localStreamIntervalMs` (default 700 ms, 250–5000) on the alive local `local-whisper` / `sensevoice` engines and pushes interim text without touching the cloud; the final pass stays the regular HTTP transcription.
+* 📄 **File Transcription with Diarization & Export (#454)** *(0.10.10)*: the composer “Transcribe file” button sends an audio/video file to `/dsh-voice/transcribe` with `diarize: true` (Deepgram `utterances`), shows speaker + time segments (jargon dictionary applied) and can insert them or download `.srt` / Markdown generated on the host.
+* ✍️ **Correction Learner (#455)** *(0.10.10)*: single-word fixes made to inserted dictation are counted locally (`$DSH_HOME/state/dsh-voice/learning.json`, default `~/.dsh`, threshold 3) and offered in settings as dictionary additions (`learnFromEdits`, `jargonDictionary`).
+* ⌨️ **Multiple Push-to-Talk Keys (#456)** *(0.10.10)*: `hotkeys: [{action: dictation|message, hotkey, mode: hold|toggle}]` with a capture editor and conflict warnings; the legacy single `hotkey` still acts as one `message/hold` binding.
 
 ---
 
@@ -184,7 +189,7 @@ Just specify the name in your fallback chain and add the corresponding API key:
 ## 🔐 Privacy, Cost & Local Models (0.10.0)
 
 - **Provider privacy badges** — every fallback row is marked `local`, `browser`, `cloud`, or `custom`. A cloud warning appears in the chain editor and in the recording pill whenever audio can leave the host.
-- **Secret & PII redaction** — with `redactPII` (default on), API keys, tokens, e-mail addresses and Luhn-valid card numbers become `[secret]`, `[email]`, `[card]` before transcript text or STT prompts reach a cloud endpoint or the harness LLM. Loopback polish endpoints receive raw text. Counts go to `~/.dsh/state/dsh-voice/redactions.jsonl`; raw values are never stored.
+- **Secret & PII redaction** — with `redactPII` (default on), API keys, tokens, e-mail addresses and Luhn-valid card numbers become `[secret]`, `[email]`, `[card]` before transcript text or STT prompts reach a cloud endpoint or the harness LLM. Loopback polish endpoints receive raw text. Counts go to `$DSH_HOME/state/dsh-voice/redactions.jsonl` (default `~/.dsh`); raw values are never stored.
 - **Cost & failover dashboard** — `costTracking` (default on) estimates cloud STT cost per request from audio duration and a built-in price table. The provider dashboard shows total/recent cost, per-provider cost, and the last failover attempts with reasons.
 - **Local Model Manager** — one catalog for whisper.cpp `ggml` tiny/base/small, SenseVoice-Small and Whisper Large-v3-Turbo. Every entry has a pinned SHA-256; downloads resume from `.part` files, fall back to a mirror, and show disk usage. Install, activate, or remove a model from the settings card; activation sets `whisperModel`/`sensevoiceModel` and starts the daemon.
 - **Real Silero VAD** — the default `vadEngine: "silero"` runs Silero VAD v5 through `onnxruntime-web` (512-sample frames at 16 kHz, resampled from the analyser). If WebAssembly, the runtime or the model is unavailable, the RMS/ZCR heuristic is used transparently. `vadEngine` also accepts `"heuristic"` and `"amplitude"`.
@@ -239,6 +244,13 @@ Open **Settings → Plugins → Plugin settings → Voice** in the Web UI:
     showDictationModeButton: true # Mode selector pill ([Clean], [Task], [Bug], [Note], [Verbatim])
     showDictationButton: true     # Voice typing / mic button
     showMessageButton: true       # Voice note / message button
+    # 0.10.10 feature block
+    cloudStreaming: false         # Deepgram live WebSocket stream (interim + final from one connection)
+    cloudStreamingProvider: auto  # auto | deepgram
+    localStreaming: false         # incremental local interim text from local engines
+    localStreamIntervalMs: 700    # 250..5000 ms
+    learnFromEdits: true          # learn frequent term fixes from edits, suggest dictionary additions
+    hotkeys: []                   # [{ action: dictation|message, hotkey: "Control+Space", mode: hold|toggle }]
 ```
 
 > **Composer button visibility (#326, #328)**:
@@ -260,12 +272,13 @@ Registers `transcribe_audio(file_path, language?)` in `ctx.tools`, allowing agen
 
 ### Internal HTTP & WebSocket Endpoints
 * `WebSocket /dsh-voice/ws/stream` — RFC 6455 WebSocket streaming channel (HTTP Upgrade) for real-time dictation with interim transcription previews (`{ type: 'interim', text }`) and final transcript dispatch (`{ type: 'final', text, action, provider }`). Authenticated via `hasSameOrigin` or `x-dsh-voice-token` (#282, #292).
-* `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode }` → `{ ok, text, provider, tookMs }`
+* `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode, diarize? }` → `{ ok, text, provider, tookMs, segments?, diarized?, srt?, markdown?, plain? }` (`diarize: true` asks Deepgram for `utterances` → speaker/time segments, jargon-corrected, plus host-built SRT/Markdown/plain exports)
 * `POST /dsh-voice/polish` — `{ text }` → `{ ok, text }`
 * `GET /dsh-voice/status` — Returns daemon status, active chains, SenseVoice and `effectiveSensevoiceProvider`. Requires a trusted same-origin or loopback caller; emits `sessionToken` exclusively to loopback callers (#292).
 * `GET/PUT/POST /dsh-voice/config` — Reads live configuration; `PUT`/`POST` persist it across the network with automatic session token rotation (#292).
 * `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 1-click model installation status and trigger (protected by `isTrustedCaller`, model paths redacted).
 * `GET/POST /dsh-voice/glossary?key=...` — Per-project STT glossary read and merge.
+* `GET/POST /dsh-voice/learning` — Correction learner: `GET` lists learned replacement suggestions; `POST` with `{ action: 'observe', before, after }`, `{ action: 'accept', from, to }` (adds to `jargonDictionary`), `{ action: 'dismiss', from, to }` or `{ action: 'clear' }`.
 * `POST /dsh-voice/draft` — Issue/commit/checklist/bug Markdown drafts.
 * `POST /dsh-voice/edit` — Rewrite the selected text.
 * `GET /dsh-voice/providers/health` — Provider latency and health snapshot.

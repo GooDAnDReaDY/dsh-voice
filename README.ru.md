@@ -106,6 +106,11 @@ graph LR
 * 🧩 **Голосовой выбор в интерактивах (Structured Prompts)** *(0.8.32)*: произнесение вариантов ответов нажимает соответствующие кнопки в активных модальных окнах ассистента.
 * 📖 **Словарь IT-жаргона и сленга разработчиков** *(0.8.32)*: фонетическое исправление сленга (гитхаб -> GitHub, кубер -> Kubernetes, пнпм -> pnpm) с возможностью добавления своих правил в настройках.
 * 🌊 **Анимированные визуализаторы Liquid Wave и Dynamic Orb** *(0.8.12)*: живая интерактивная анимация звуковой волны в полоске записи с откликом на громкость микрофона. Выбор стиля: текучая волна, пульсирующая сфера, классические столбики или выключен.
+* ☁️ **Облачный live-стриминг (#453)** *(0.10.10)*: `cloudStreaming` держит одно Deepgram Live WebSocket-соединение на сессию диктовки — interim и финальный текст приходят из него же (API-ключ передаётся сабпротоколом WebSocket, не в URL), при любой ошибке хост откатывается на обычный HTTP-путь по чанкам. `cloudStreamingProvider: auto | deepgram`; отключается при `localOnly` и учитывает `deepgramBaseUrl` для прокси/шлюзов.
+* 🎧 **Локальный инкрементальный стриминг (#457)** *(0.10.10)*: `localStreaming` перераспознаёт накопленный буфер окнами каждые `localStreamIntervalMs` (по умолчанию 700 мс, 250–5000) на живых локальных `local-whisper` / `sensevoice` и отдаёт промежуточный текст без облака; финальный проход — прежний HTTP.
+* 📄 **Транскрипция файлов с диаризацией и экспортом (#454)** *(0.10.10)*: кнопка «Транскрибировать файл» в композере отправляет аудио/видео в `/dsh-voice/transcribe` с `diarize: true` (Deepgram `utterances`), показывает сегменты со спикером и временем (с применением словаря), умеет вставить их в поле или скачать `.srt` / Markdown, собранные на хосте.
+* ✍️ **Самообучение словаря (#455)** *(0.10.10)*: исправления отдельных слов во вставленной диктовке учитываются локально (`$DSH_HOME/state/dsh-voice/learning.json`, по умолчанию `~/.dsh`, порог 3) и предлагаются в настройках для добавления в `jargonDictionary` (`learnFromEdits`).
+* ⌨️ **Несколько клавиш push-to-talk (#456)** *(0.10.10)*: `hotkeys: [{action: dictation|message, hotkey, mode: hold|toggle}]` с редактором захвата клавиш и предупреждением о конфликтах; прежний `hotkey` работает как один биндинг `message/hold`.
 
 ---
 
@@ -188,7 +193,7 @@ Quality-батч после ревью v0.8.18 (Gitea #79–#87, PR #88):
 ## 🔐 Приватность, стоимость и локальные модели (0.10.0)
 
 - **Метки приватности провайдеров** — каждая строка цепочки помечена `local`, `browser`, `cloud` или `custom`. Если аудио может уйти в облако, в редакторе цепочки и в пилюле записи появляется предупреждение.
-- **Редакция секретов и PII** — при `redactPII` (включено по умолчанию) API-ключи, токены, e-mail и номера карт с валидным Luhn заменяются на `[secret]`, `[email]`, `[card]` до отправки текста или STT-промптов в облачный endpoint или harness-модель. Локальный loopback-endpoint получает исходный текст. В `~/.dsh/state/dsh-voice/redactions.jsonl` пишутся только счётчики, сами значения не сохраняются.
+- **Редакция секретов и PII** — при `redactPII` (включено по умолчанию) API-ключи, токены, e-mail и номера карт с валидным Luhn заменяются на `[secret]`, `[email]`, `[card]` до отправки текста или STT-промптов в облачный endpoint или harness-модель. Локальный loopback-endpoint получает исходный текст. В `$DSH_HOME/state/dsh-voice/redactions.jsonl` (по умолчанию `~/.dsh`) пишутся только счётчики, сами значения не сохраняются.
 - **Панель стоимости и failover** — `costTracking` (включено по умолчанию) оценивает стоимость облачного STT по длительности аудио и встроенному тарифу. Дашборд показывает общую и недавнюю стоимость, расход по провайдерам и последние переключения с причинами.
 - **Менеджер локальных моделей** — единый каталог whisper.cpp `ggml` tiny/base/small, SenseVoice-Small и Whisper Large-v3-Turbo. У каждой модели закреплён SHA-256; загрузка продолжается с `.part`, переключается на зеркало и показывает занятое место. Установка, активация и удаление — из карточки настроек; активация выставляет `whisperModel`/`sensevoiceModel` и запускает демон.
 - **Настоящий Silero VAD** — `vadEngine: "silero"` (по умолчанию) запускает Silero VAD v5 через `onnxruntime-web` (кадры 512 отсчётов на 16 кГц с ресемплингом из анализатора). Если WebAssembly, runtime или модель недоступны, прозрачно используется эвристика RMS/ZCR. Также доступны `"heuristic"` и `"amplitude"`.
@@ -243,6 +248,13 @@ dsh plugin --profile web add @goodandready/dsh-voice
     showDictationModeButton: true # Переключатель режима диктовки ([Clean], [Task], [Bug], [Note], [Verbatim])
     showDictationButton: true     # Кнопка голосового ввода (микрофон)
     showMessageButton: true       # Кнопка голосового сообщения
+    # Блок возможностей 0.10.10
+    cloudStreaming: false         # Deepgram live WebSocket-стрим (interim и финал из одного соединения)
+    cloudStreamingProvider: auto  # auto | deepgram
+    localStreaming: false         # инкрементальный локальный interim-текст
+    localStreamIntervalMs: 700    # 250..5000 мс
+    learnFromEdits: true          # учиться на исправлениях и предлагать добавления в словарь
+    hotkeys: []                   # [{ action: dictation|message, hotkey: "Control+Space", mode: hold|toggle }]
 ```
 
 > **Видимость кнопок поля ввода (#326, #328)**:
@@ -264,12 +276,13 @@ dsh plugin --profile web add @goodandready/dsh-voice
 
 ### Внутренние HTTP и WebSocket эндпоинты
 * `WebSocket /dsh-voice/ws/stream` — канал RFC 6455 (HTTP Upgrade) для потоковой диктовки: промежуточные превью (`{ type: 'interim', text }`) и финальный текст (`{ type: 'final', text, action, provider }`). Проверка через `hasSameOrigin` или `x-dsh-voice-token` (#282, #292).
-* `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode }` → `{ ok, text, provider, tookMs }`
+* `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode, diarize? }` → `{ ok, text, provider, tookMs, segments?, diarized?, srt?, markdown?, plain? }` (`diarize: true` запрашивает у Deepgram `utterances` → сегменты со спикером и временем с применением словаря, плюс собранные на хосте SRT/Markdown/plain)
 * `POST /dsh-voice/polish` — `{ text }` → `{ ok, text }`
 * `GET /dsh-voice/status` — состояние демонов, цепочки, конфигурация SenseVoice, реалтайма и effectiveSensevoiceProvider. Требует доверенного same-origin или loopback-вызова; `sessionToken` выдаётся только loopback-вызовам (#292).
 * `GET/PUT/POST /dsh-voice/config` — получение и сохранение конфигурации плагина с ротацией session token (#292).
 * `GET/POST /dsh-voice/sensevoice-installer` — статус и установка модели SenseVoice в 1 клик (защита `isTrustedCaller`, пути моделей редактируются).
 * `GET/POST /dsh-voice/glossary?key=...` — чтение и объединение проектного STT-словаря.
+* `GET/POST /dsh-voice/learning` — correction learner: `GET` отдаёт выученные предложения замен; `POST` с `{ action: 'observe', before, after }`, `{ action: 'accept', from, to }` (добавляет в `jargonDictionary`), `{ action: 'dismiss', from, to }` или `{ action: 'clear' }`.
 * `POST /dsh-voice/draft` — Markdown-черновики issue/commit/чеклиста/бага.
 * `POST /dsh-voice/edit` — переписывание выделенного текста.
 * `GET /dsh-voice/providers/health` — снимок задержки и здоровья провайдеров.

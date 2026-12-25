@@ -1,3 +1,16 @@
+## 0.10.10 (2026-12-25)
+
+### Added
+- Cloud live streaming: `cloudStreaming` keeps one Deepgram Live WebSocket per dictation session (API key via subprotocol, respects `deepgramBaseUrl`, disabled by `localOnly`, HTTP fallback on errors) and `cloudStreamingProvider: auto | deepgram` (#453).
+- Local incremental streaming: `localStreaming` pushes interim text from alive `local-whisper` / `sensevoice` engines in bounded windows (`localStreamIntervalMs`, 250–5000 ms) (#457).
+- File transcription with diarization and export: `/dsh-voice/transcribe` accepts `diarize: true`; Deepgram `utterances` become speaker/time segments; host-built `srt` / `markdown` / `plain` exports are returned and downloadable from the composer (#454).
+- Correction learner: single-word edits of inserted dictation are counted in `$DSH_HOME/state/dsh-voice/learning.json` (threshold 3) and offered in settings for `jargonDictionary` (`/dsh-voice/learning`, `learnFromEdits`) (#455).
+- Multiple push-to-talk keys: `hotkeys[]` with hold/toggle modes, a capture editor, conflict warnings and legacy `hotkey` fallback (#456).
+
+### Fixed
+- Full audit of 0.10.10 (#450, #461–#474): queued pre-open live audio and finish/close lifecycle, `localOnly` guard, idempotent init, skip legacy interim while live, `deepgramBaseUrl` (#461–#465); atomic learning accept with capacity check and returned settings revision (#468, #469); jargon pass and server-side transcript exports (#470, #471); unreachable correction branch removed (#472); `DSH_HOME` for state files and complete updater profile/conflict handling (#450, #473); modifier-safe hotkey capture and multi-binding Shift+Tab dedupe (#466, #467); correction-learner focusout listener disposed (#474).
+- Normalized empty catch blocks for the preflight AST scanner (#449, #459).
+
 ## [0.10.9] - 2026-12-24
 
 ### Added

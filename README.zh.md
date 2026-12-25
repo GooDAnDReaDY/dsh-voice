@@ -96,6 +96,11 @@ graph LR
 * 🖥️ **本地 whisper.cpp 服务端直连**：自动管理 `whisper-server` 进程，结合 `ffmpeg` 实现实时音频转码。
 * ⚡ **SenseVoice-ONNX / Sherpa-ONNX** *(0.8.11)*：超快速（~50–100ms）非自回归本地语音识别引擎，自动清除情绪/事件标签。支持 Sherpa-ONNX HTTP 和 OpenAI 兼容端点。
 * 🌊 **Liquid Wave 与 Dynamic Orb 动态可视化** *(0.8.12)*：录音面板内的生动波形动态可视化，实时响应麦克风音量。可选平滑流动波浪、发光脉冲球体、经典频条或关闭。
+* ☁️ **云端实时流式识别 (#453)** *(0.10.10)*：`cloudStreaming` 在每次听写会话中保持一个 Deepgram Live WebSocket 连接——中间与最终结果来自同一连接（API 密钥通过 WebSocket 子协议传递，绝不出现在 URL 中），任何错误都会回退到普通 HTTP 分块路径。`cloudStreamingProvider: auto | deepgram`；`localOnly` 时禁用，并遵循 `deepgramBaseUrl`（代理/网关）。
+* 🎧 **本地增量流式识别 (#457)** *(0.10.10)*：`localStreaming` 每隔 `localStreamIntervalMs`（默认 700 毫秒，250–5000）在存活的本地 `local-whisper` / `sensevoice` 引擎上对累积音频做窗口重转写并推送中间文本，不触及云端；最终结果仍走原有 HTTP 流程。
+* 📄 **文件转写（说话人分离）与导出 (#454)** *(0.10.10)*：输入框的 “Transcribe file” 按钮将音频/视频发送到 `/dsh-voice/transcribe`（`diarize: true`，Deepgram `utterances`），显示带说话人与时间的分段（应用术语词典），可插入输入框或下载由主机生成的 `.srt` / Markdown。
+* ✍️ **词典自学习 (#455)** *(0.10.10)*：对插入听写文本所做的单词级修正会在本地统计（`$DSH_HOME/state/dsh-voice/learning.json`，默认 `~/.dsh`，阈值 3），并在设置中建议加入 `jargonDictionary`（`learnFromEdits`）。
+* ⌨️ **多个按键绑定 (#456)** *(0.10.10)*：`hotkeys: [{action: dictation|message, hotkey, mode: hold|toggle}]`，带按键捕获编辑器与冲突警告；旧的 `hotkey` 仍作为单个 `message/hold` 绑定生效。
 
 ---
 
@@ -174,7 +179,7 @@ v0.8.18 质量审查后的修复批次（Gitea #79–#87，PR #88）：
 ## 🔐 隐私、成本与本地模型 (0.10.0)
 
 - **服务商隐私标记** — 备用链的每一行标注 `local`、`browser`、`cloud` 或 `custom`。当音频可能离开主机时，链路编辑器和录音胶囊会显示云端警告。
-- **密钥与个人数据脱敏** — 开启 `redactPII`（默认）时，API 密钥、令牌、邮箱和通过 Luhn 校验的卡号会在文本或 STT 提示发送到云端或 harness 模型前替换为 `[secret]`、`[email]`、`[card]`。本地 loopback 端点接收原文。`~/.dsh/state/dsh-voice/redactions.jsonl` 只记录计数，不保存原始值。
+- **密钥与个人数据脱敏** — 开启 `redactPII`（默认）时，API 密钥、令牌、邮箱和通过 Luhn 校验的卡号会在文本或 STT 提示发送到云端或 harness 模型前替换为 `[secret]`、`[email]`、`[card]`。本地 loopback 端点接收原文。`$DSH_HOME/state/dsh-voice/redactions.jsonl`（默认 `~/.dsh`）只记录计数，不保存原始值。
 - **成本与故障转移面板** — 开启 `costTracking`（默认）后，按音频时长和内置价目估算云端 STT 成本。面板显示总成本/近期成本、各服务商成本以及最近一次故障转移及原因。
 - **本地模型管理器** — 统一管理 whisper.cpp `ggml` tiny/base/small、SenseVoice-Small 与 Whisper Large-v3-Turbo。每个模型固定 SHA-256；下载支持 `.part` 断点续传与镜像回退，并显示磁盘占用。可在设置卡片中安装、启用或删除；启用会写入 `whisperModel`/`sensevoiceModel` 并启动守护进程。
 - **真正的 Silero VAD** — 默认 `vadEngine: "silero"` 通过 `onnxruntime-web` 运行 Silero VAD v5（16 kHz、512 采样帧，从分析器重采样）。若 WebAssembly、运行时或模型不可用，会透明回退到 RMS/ZCR 启发式。也支持 `"heuristic"` 与 `"amplitude"`。
@@ -229,6 +234,13 @@ dsh plugin --profile web add @goodandready/dsh-voice
     showDictationModeButton: true # 听写模式选择胶囊 ([Clean], [Task], [Bug], [Note], [Verbatim])
     showDictationButton: true     # 语音输入 / 麦克风按钮
     showMessageButton: true       # 语音消息按钮
+    # 0.10.10 功能
+    cloudStreaming: false         # Deepgram 实时 WebSocket 流（中间与最终结果来自同一连接）
+    cloudStreamingProvider: auto  # auto | deepgram
+    localStreaming: false         # 本地增量中间文本
+    localStreamIntervalMs: 700    # 250..5000 毫秒
+    learnFromEdits: true          # 从编辑中学习常见修正并建议加入词典
+    hotkeys: []                   # [{ action: dictation|message, hotkey: "Control+Space", mode: hold|toggle }]
 ```
 
 > **输入框按钮可见性 (#326, #328)**：
@@ -251,12 +263,13 @@ dsh plugin --profile web add @goodandready/dsh-voice
 ### 内部 HTTP 与 WebSocket 端点
 
 * `WebSocket /dsh-voice/ws/stream` — RFC 6455 流式通道（HTTP Upgrade），用于实时听写：中间预览（`{ type: 'interim', text }`）与最终文本（`{ type: 'final', text, action, provider }`）。通过 `hasSameOrigin` 或 `x-dsh-voice-token` 校验（#282, #292）。
-* `POST /dsh-voice/transcribe` — 音频转写：`{ dataBase64, mimeType, mode }` → `{ ok, text, provider, tookMs }`
+* `POST /dsh-voice/transcribe` — 音频转写：`{ dataBase64, mimeType, mode, diarize? }` → `{ ok, text, provider, tookMs, segments?, diarized?, srt?, markdown?, plain? }`（`diarize: true` 请求 Deepgram `utterances`，返回应用术语词典后的带说话人与时间的分段，以及主机生成的 SRT/Markdown/plain）
 * `POST /dsh-voice/polish` — 文本模型润色：`{ text }` → `{ ok, text }`
 * `GET /dsh-voice/status` — 查询后端状态、服务商健康度、SenseVoice 及 effectiveSensevoiceProvider。仅接受受信任的 same-origin 或 loopback 调用；`sessionToken` 只发放给 loopback 调用方（#292）。
 * `GET/PUT/POST /dsh-voice/config` — 获取并跨网络安全持久化插件配置，自动轮换 session token（#292）。
 * `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 一键模型安装状态与触发接口（受 `isTrustedCaller` 保护，模型路径脱敏）。
 * `GET/POST /dsh-voice/glossary?key=...` — 读取并合并项目级 STT 词汇表。
+* `GET/POST /dsh-voice/learning` — 词典自学习：`GET` 返回学习到的替换建议；`POST` 支持 `{ action: 'observe', before, after }`、`{ action: 'accept', from, to }`（写入 `jargonDictionary`）、`{ action: 'dismiss', from, to }` 或 `{ action: 'clear' }`。
 * `POST /dsh-voice/draft` — 生成 issue/commit/checklist/bug 的 Markdown 草稿。
 * `POST /dsh-voice/edit` — 改写选中的文本。
 * `GET /dsh-voice/providers/health` — 服务商延迟与健康快照。

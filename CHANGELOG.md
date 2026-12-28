@@ -1,3 +1,20 @@
+## 0.10.16 (2026-12-28)
+
+### Added
+- Adaptive provider routing and circuit breaker (#479): `lib/circuit-breaker.js` implements a CLOSED/OPEN/HALF_OPEN FSM with 30s→60s→300s exponential backoff, config-error lock until settings change or manual reset, `adaptiveRouting: off|circuit-breaker|latency` (latency sorts healthy providers inside the same privacy class), strict `localOnly` enforcement, circuit state/cooldown in `/dsh-voice/status` and `/dsh-voice/providers/health`, trusted `POST /dsh-voice/providers/reset-circuit`, dashboard pause badges and Reset buttons.
+- Multi-provider cloud live streaming (#488): `lib/cloud-stream-adapters.js` adds Deepgram, OpenAI Realtime (PCM16 via ffmpeg, API key in subprotocols) and custom WS adapters; `cloudStreamingProvider: auto|deepgram|openai|custom`; `auto` picks the first live-capable chain provider with a valid key; a WS failure falls back to the HTTP batch chain without losing audio; custom `wsUrl` is validated (`wss://` or `ws://` on loopback/LAN).
+- Two-pass dictation (#494): `twoPassRefine` + `refineChain`; a live draft appears in the composer from interim streaming, the accurate refine pass replaces it softly, manual edits are never overwritten (compact “Apply refined text” button), cancel restores the base draft, and `localOnly`/budget limits are respected.
+- Monthly budget, forecast and soft downgrade (#498): `monthlyBudgetUsd`, `budgetWarnPercent` (50–99, default 80), `budgetFallbackMode: block|local-only|warn`; daily/monthly aggregation stored atomically (`0600`) in `$DSH_HOME/state/dsh-voice/budget.json`; `budgetStatus` in `/dsh-voice/status`; dashboard budget lines and downgrade warning; budget settings remain loopback-only.
+
+### Changed
+- Client minification no longer preserves function names, freeing ~10 KB of the DSH Store bundle budget; static source-inspection tests read `lib/client-src` fragments.
+
+### Fixed
+- R5 audit (#542–#551, #553): `classifyProviderFailure` no longer config-locks on transient `no speech`/`no audio` reasons; `adaptiveRouting: off` keeps the legacy 60s circuit breaker with merged status/reset for both backends; two-pass draft tracking handles a stale captured input, keeps the refine flag on the final tail (`twoPassShouldRefine`) and bounds `ownDrafts`; the dashboard renders daily/monthly budget progress bars; custom WS live streaming falls back to `customProviders[].model`; HALF_OPEN admits one probe at a time; `resolveConfig` sanitizes `baseURL` and `wsUrl` independently; the duplicate `cloudStreamingProvider` key in `/dsh-voice/status` was removed; budget inputs (`dailyBudgetUsd`, `monthlyBudgetUsd`, `budgetWarnPercent`) are numeric fields stored as numbers (#553).
+
+### Tests
+- Added `test/features-01016.test.mjs` and `test/audit-01016.test.mjs`; `npm test` 557/557 pass.
+
 ## 0.10.15 (2026-12-28)
 
 ### Added

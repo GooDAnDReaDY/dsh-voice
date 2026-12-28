@@ -114,6 +114,10 @@ graph LR
 * 🔇 **RNNoise WASM 与麦克风检查 (#490)**：`noiseSuppressionMode`（`browser`/`rnnoise`/`off`，兼容旧 boolean `noiseSuppression`）；RNNoise 在 AudioWorklet 中运行并在失败时回退浏览器降噪；设置中提供 3 秒麦克风检查，显示 dBFS、结论与建议的噪声门限。
 * 🖥 **标签页音频捕获 (#505)**：开启 `tabCaptureEnabled` 后显示捕获按钮，捕获浏览器标签页音频（可选混入麦克风），分块转写，实时转录面板并支持导出 Markdown/SRT。
 * 🗣 **语音格式命令 (#504)**：`spokenFormatting` 在润色前将“换行”“新段落”“列表项”“标题”“开始代码块”等 RU/EN 短语转换为 Markdown；verbatim 模式与普通句子不受影响。
+* 🧠 **自适应路由与熔断 (#479)**：`adaptiveRouting: off | circuit-breaker | latency`；OPEN 服务商按 30s→60s→300s 冷却，配置错误锁定直到重置，延迟排序不会跨越隐私类别，面板显示暂停徽标与重置按钮（`POST /dsh-voice/providers/reset-circuit`）。
+* 🔄 **多服务商云端流式识别 (#488)**：`cloudStreamingProvider: auto | deepgram | openai | custom`，支持 Deepgram、OpenAI Realtime（PCM16）与已校验的自定义 WS 适配器；密钥仅通过子协议传递，WS 失败时无丢失地回退到 HTTP 链路。
+* 🪄 **两阶段听写 (#494)**：`twoPassRefine` 在说话时显示实时草稿，停顿后用 `refineChain` 的精确结果替换；保留手动编辑并提供“应用精修文本”按钮；取消可恢复原始草稿。
+* 💰 **月度预算与软降级 (#498)**：`monthlyBudgetUsd`、`budgetWarnPercent`、`budgetFallbackMode`（`block`/`local-only`/`warn`），0600 权限的月度聚合文件，`/dsh-voice/status` 返回预测，面板显示预算与降级提示。
 
 ---
 

@@ -80,7 +80,7 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.15 in isolated DSH 0.4.0-rc.1 (Light theme): noise suppression mode, microphone check, spoken formatting and tab capture settings, and the composer tab audio capture button after saving.
+Real UI of `@goodandready/dsh-voice` 0.10.16 in isolated DSH 0.4.0-rc.1 (Light theme): adaptive routing, monthly budget, two-pass dictation and cloud live streaming settings, and the provider dashboard with daily/monthly budget progress bars after saving.
 
 ---
 
@@ -129,6 +129,10 @@ Real UI of `@goodandready/dsh-voice` 0.10.15 in isolated DSH 0.4.0-rc.1 (Light t
 * 🔇 **RNNoise WASM & microphone check (#490)**: `noiseSuppressionMode` (`browser`, `rnnoise`, `off`; legacy `noiseSuppression` boolean still honoured); RNNoise runs in an AudioWorklet with browser fallback, and Hardware settings include a 3-second microphone check showing dBFS levels, a verdict and a suggested noise gate.
 * 🖥 **Tab audio capture (#505)**: enable `tabCaptureEnabled` to show a capture button that records a browser tab (optionally mixed with the microphone), transcribes in chunks, shows a live transcript panel and exports Markdown/SRT.
 * 🗣 **Spoken formatting commands (#504)**: `spokenFormatting` turns phrases like “new line”, “new paragraph”, “bullet point”, “heading”, “open code block” (RU/EN) into Markdown before polish; verbatim mode and ordinary sentences are unaffected.
+* 🧠 **Adaptive routing & circuit breaker (#479)**: `adaptiveRouting: off | circuit-breaker | latency`; OPEN providers cool down 30s→60s→300s, config errors stay locked until reset, latency sorting never crosses privacy classes, and the dashboard shows pause badges with Reset (`POST /dsh-voice/providers/reset-circuit`).
+* 🔄 **Multi-provider cloud live streaming (#488)**: `cloudStreamingProvider: auto | deepgram | openai | custom` with Deepgram, OpenAI Realtime (PCM16) and validated custom WS adapters; API keys travel only in subprotocols, and a WS failure falls back to the HTTP chain without losing the phrase.
+* 🪄 **Two-pass dictation (#494)**: `twoPassRefine` shows a live draft during speech and replaces it with the accurate `refineChain` result on pause; manual edits are kept with an “Apply refined text” button, and cancel restores the base draft.
+* 💰 **Monthly budget & soft downgrade (#498)**: `monthlyBudgetUsd`, `budgetWarnPercent`, `budgetFallbackMode` (`block` / `local-only` / `warn`), persisted monthly aggregation (0600), forecast in `/dsh-voice/status`, dashboard budget lines and a local-only downgrade notice.
 
 ---
 

@@ -37,7 +37,7 @@
 
 ## Requirements
 ### Host compatibility
-DSH host: 0.2.x and 0.3.x, including pre-releases — `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0 || >=0.3.1-0 <0.4.0-0 || >=0.3.2-0 <0.4.0-0 || >=0.3.3-0 <0.4.0-0 || >=0.3.4-0 <0.4.0-0 || >=0.3.5-0 <0.4.0-0 || >=0.3.6-0 <0.4.0-0 || >=0.3.7-0 <0.4.0-0 || >=0.3.8-0 <0.4.0-0 || >=0.3.9-0 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0"`.
+DSH host: 0.2.x, 0.3.x and 0.4.0-rc.x, including pre-releases — `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0 || >=0.3.1-0 <0.4.0-0 || >=0.3.2-0 <0.4.0-0 || >=0.3.3-0 <0.4.0-0 || >=0.3.4-0 <0.4.0-0 || >=0.3.5-0 <0.4.0-0 || >=0.3.6-0 <0.4.0-0 || >=0.3.7-0 <0.4.0-0 || >=0.3.8-0 <0.4.0-0 || >=0.3.9-0 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0"`.
 
 ### Browser Microphone & Secure Context
 Modern browsers require a **Secure Context** (`https://` or `http://localhost` / `http://127.0.0.1`) for microphone capture (`navigator.mediaDevices.getUserMedia`). When accessing DSH over a local network (e.g., `http://192.168.1.x:3080` via `dsh-lanmode`), browsers will block microphone access by default. Serve DSH behind an HTTPS reverse proxy or configure browser security flags (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`) for LAN IP access.
@@ -76,6 +76,14 @@ graph LR
 
 ---
 
+## Visual verification
+
+![Visual verification](media/visual-verification.png)
+
+Real UI of `@goodandready/dsh-voice` 0.10.12 in isolated DSH 0.4.0-rc.1 (Light theme): new dictation cohesion / active-file context settings and raw/polished word-level diff preview.
+
+---
+
 ## ✨ Key Features
 - 🎙️ **5 Dictation Post-Processing Modes (#264, #346)**: Verbatim (0 LLM calls, raw STT), Clean text (punctuation & filler removal), Agent task (structured problem/goals/criteria), Bug report (structured problem/repro steps/expected), and Note (key thoughts & actions). Customizable prompt templates with 1-click default restore.
 - ⚡ **Dynamic Context-Aware Lexicon Boosting (#167)**: Gathers technical identifiers, code tokens, and vocabulary from composer drafts, recent chat history, and open code blocks, passing them as hints to Deepgram (`&keywords=...`), Groq, local-whisper, and SenseVoice.
@@ -107,6 +115,9 @@ graph LR
 * 📄 **File Transcription with Diarization & Export (#454)** *(0.10.10)*: the composer “Transcribe file” button sends an audio/video file to `/dsh-voice/transcribe` with `diarize: true` (Deepgram `utterances`), shows speaker + time segments (jargon dictionary applied) and can insert them or download `.srt` / Markdown generated on the host.
 * ✍️ **Correction Learner (#455)** *(0.10.10)*: single-word fixes made to inserted dictation are counted locally (`$DSH_HOME/state/dsh-voice/learning.json`, default `~/.dsh`, threshold 3) and offered in settings as dictionary additions (`learnFromEdits`, `jargonDictionary`).
 * ⌨️ **Multiple Push-to-Talk Keys (#456)** *(0.10.10)*: `hotkeys: [{action: dictation|message, hotkey, mode: hold|toggle}]` with a capture editor and conflict warnings; the legacy single `hotkey` still acts as one `message/hold` binding.
+* 🔁 **Polish Diff & Edit Commands (#497)**: voice messages show Raw/Polished tabs with an optional word-diff view; dictation keeps a `Polished ⇄ Raw` chip with undo preserved. Say “delete last sentence”, “clear input” or “use raw text” as a standalone command to edit the draft.
+* 🧵 **Cohesion Across Pauses (#503)**: `sessionCohesion` and `cohesionWindowSec` pass the last sentences of the current dictation session into the next STT/polish request and remove duplicated boundary words; cloud requests redact secrets/PII.
+* 📎 **Active File Context (#507)**: in `bug`/`task` modes, `attachActiveFileContext` (off by default) attaches a relative active file path and up to 500 selected characters to the polish prompt; the recording pill shows a removable badge and cloud prompts are redacted.
 
 ---
 
@@ -251,6 +262,9 @@ Open **Settings → Plugins → Plugin settings → Voice** in the Web UI:
     localStreamIntervalMs: 700    # 250..5000 ms
     learnFromEdits: true          # learn frequent term fixes from edits, suggest dictionary additions
     hotkeys: []                   # [{ action: dictation|message, hotkey: "Control+Space", mode: hold|toggle }]
+    sessionCohesion: true         # carry the last sentences into the next chunk for continuity
+    cohesionWindowSec: 30         # reset cohesion context after 30 s without dictation
+    attachActiveFileContext: false # bug/task: attach relative file path + up to 500 selected characters
 ```
 
 > **Composer button visibility (#326, #328)**:

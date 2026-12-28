@@ -37,7 +37,7 @@
 
 ## 运行要求
 ### 主机兼容性
-DSH host: 0.2.x 与 0.3.x，包括预发布版本 — `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0 || >=0.3.1-0 <0.4.0-0 || >=0.3.2-0 <0.4.0-0 || >=0.3.3-0 <0.4.0-0 || >=0.3.4-0 <0.4.0-0 || >=0.3.5-0 <0.4.0-0 || >=0.3.6-0 <0.4.0-0 || >=0.3.7-0 <0.4.0-0 || >=0.3.8-0 <0.4.0-0 || >=0.3.9-0 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0"`.
+DSH host: 0.2.x、0.3.x 与 0.4.0-rc.x，包括预发布版本 — `engines.dsh: ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-0 <0.4.0-0 || >=0.3.1-0 <0.4.0-0 || >=0.3.2-0 <0.4.0-0 || >=0.3.3-0 <0.4.0-0 || >=0.3.4-0 <0.4.0-0 || >=0.3.5-0 <0.4.0-0 || >=0.3.6-0 <0.4.0-0 || >=0.3.7-0 <0.4.0-0 || >=0.3.8-0 <0.4.0-0 || >=0.3.9-0 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0"`.
 
 ### 浏览器麦克风与安全上下文 (Secure Context)
 现代浏览器要求在**安全上下文**（`https://` 或 `http://localhost` / `http://127.0.0.1`）下才允许调用麦克风接口（`navigator.mediaDevices.getUserMedia`）。当通过局域网以普通 HTTP 访问 DSH（如使用 `dsh-lanmode` 访问 `http://192.168.1.x:3080`）时，浏览器默认会阻止录音。在局域网环境下，请配置 HTTPS 反向代理，或在浏览器中启用标志（`chrome://flags/#unsafely-treat-insecure-origin-as-secure`）。
@@ -101,6 +101,9 @@ graph LR
 * 📄 **文件转写（说话人分离）与导出 (#454)** *(0.10.10)*：输入框的 “Transcribe file” 按钮将音频/视频发送到 `/dsh-voice/transcribe`（`diarize: true`，Deepgram `utterances`），显示带说话人与时间的分段（应用术语词典），可插入输入框或下载由主机生成的 `.srt` / Markdown。
 * ✍️ **词典自学习 (#455)** *(0.10.10)*：对插入听写文本所做的单词级修正会在本地统计（`$DSH_HOME/state/dsh-voice/learning.json`，默认 `~/.dsh`，阈值 3），并在设置中建议加入 `jargonDictionary`（`learnFromEdits`）。
 * ⌨️ **多个按键绑定 (#456)** *(0.10.10)*：`hotkeys: [{action: dictation|message, hotkey, mode: hold|toggle}]`，带按键捕获编辑器与冲突警告；旧的 `hotkey` 仍作为单个 `message/hold` 绑定生效。
+* 🔁 **润色对比与语音编辑**：预览中提供“原文/润色”切换及可选的词级差异视图，听写后保留 `Polished ⇄ Raw` 切换片并保持撤销；可独立说“删除最后一句”“清空输入”“恢复原文”来编辑草稿。
+* 🧵 **跨停顿连贯上下文**：`sessionCohesion` 与 `cohesionWindowSec` 将上一段末尾句子带入下一次 STT/润色，并去除边界重复词；发送到云端前会脱敏。
+* 📎 **当前文件上下文**：在 `bug`/`task` 模式下，`attachActiveFileContext`（默认关闭）附加相对文件路径和最多 500 个所选字符；录音胶囊显示可一键解绑的文件徽标，云端上下文会脱敏。
 
 ---
 
@@ -241,6 +244,9 @@ dsh plugin --profile web add @goodandready/dsh-voice
     localStreamIntervalMs: 700    # 250..5000 毫秒
     learnFromEdits: true          # 从编辑中学习常见修正并建议加入词典
     hotkeys: []                   # [{ action: dictation|message, hotkey: "Control+Space", mode: hold|toggle }]
+    sessionCohesion: true         # 将上一段末尾句子带入下一段听写以保持连贯
+    cohesionWindowSec: 30         # 30 秒无听写后重置连贯上下文
+    attachActiveFileContext: false # bug/task：附加相对文件路径和最多 500 个所选字符
 ```
 
 > **输入框按钮可见性 (#326, #328)**：

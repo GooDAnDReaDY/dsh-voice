@@ -1,3 +1,16 @@
+## 0.10.12 (2026-12-28)
+
+### Added
+- Dictation polish comparison: `Polished ⇄ Raw` preview tabs with optional inline word-diff and an idle composer dock chip to switch the inserted dictation between raw and polished text while preserving undo (#497).
+- Isolated RU/EN voice edit commands `undo_sentence`, `clear_draft` and `toggle_raw`; commands only fire as standalone utterances (#497).
+- Continuous session cohesion: `sessionCohesion` (default `true`) and `cohesionWindowSec` (default 30 s) send up to 400 characters of previous context to STT and polish, with `dedupeBoundaryOverlap()` cleaning repeated boundary words and cloud prompts redacting secrets/PII (#503).
+- Code-aware bug/task dictation: `attachActiveFileContext` (default `false`) attaches a sanitized relative active file path and up to 500 selected characters; recording/preview badge detaches it in one click and cloud LLM context is redacted (#507).
+- Client build minification with `terser` (devDependency, function names preserved) frees bundle budget while keeping `lib/client.js` under the DSH store limit; source-inspection tests read fragments or whitespace-tolerant patterns.
+- DSH 0.4 client activation compatibility (#517): removed the obsolete `timer` service injection (DSH 0.4 exposes `std:timer`) and replaced `ctx.interval` with browser intervals with effect cleanup, so the plugin no longer stays `pending (waiting for service: timer)`; client now injects only `slots`, `configForms`, `locale`.
+
+### Tests
+- Added `test/features-01012.test.mjs` and `test/audit-01012.test.mjs` (audit #512–#517); `npm test` 510/510 pass.
+
 ## 0.10.11 (2026-12-27)
 
 ### Compatibility

@@ -80,7 +80,7 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.13 in isolated DSH 0.4.0-rc.1 (Light theme): correction learning threshold/history settings and the project glossary auto-index card.
+Real UI of `@goodandready/dsh-voice` 0.10.14 in isolated DSH 0.4.0-rc.1 (Light theme): video audio extraction setting and updated audio/prompt options.
 
 ---
 
@@ -122,6 +122,9 @@ Real UI of `@goodandready/dsh-voice` 0.10.13 in isolated DSH 0.4.0-rc.1 (Light t
 * 📚 **Project Glossary & Profiles (#483)**: `projectGlossary` indexes manifest scripts/dependencies, README headings/code and top-level `src`/`lib` modules safely (cache, symlink protection, redaction) with per-workspace language/mode/customPrompt/extraTerms profiles; settings show term count and refresh.
 * 🔎 **Voice Notes Search (#492)**: opt-in `enableVoiceNotesSearch` persists local notes/drafts (atomic 0600) and exposes read-only `search_voice_notes` with date/mode/query filters, PII redaction and a 4000-char output cap.
 * 🤖 **Agent tool**: `search_voice_notes(query?, sinceDays?, mode?, limit?)` returns redacted local note snippets only when `enableVoiceNotesSearch` is enabled.
+* 🎞 **Video audio extraction (#501)**: `allowVideoExtraction` (default true) extracts mono 16 kHz audio from MP4/MKV/MOV with ffmpeg `-vn`, bounded by `maxAudioDurationSec`; videos without audio return structured `NO_AUDIO_STREAM`.
+* ✂️ **Long-audio chunking (#480)**: audio over `chunkDurationSec` (default 600 s) or 20 MB is split near ffmpeg-detected silence with temp cleanup, shifted SRT/Markdown timestamps, `chunksCount`, and `transcribe_audio(diarize, format)` support.
+* 🗣 **Local offline diarization & speaker rename (#485)**: pinned diarization-segmentation/embedding models in Model Manager; missing models degrade with `diarizationHint`; speaker names map across SRT/Markdown/plain and the file preview panel.
 
 ---
 
@@ -273,6 +276,9 @@ Open **Settings → Plugins → Plugin settings → Voice** in the Web UI:
     projectGlossary: true         # index terms from the active workspace manifests/README/src/lib
     maxProjectTerms: 80           # maximum extracted project terms
     enableVoiceNotesSearch: false # opt-in local note history + read-only search_voice_notes tool
+    allowVideoExtraction: true    # extract audio from MP4/MKV/MOV via ffmpeg
+    maxAudioDurationSec: 7200     # maximum audio/video duration processed
+    chunkDurationSec: 600         # long-audio chunk target near silence
 ```
 
 > **Composer button visibility (#326, #328)**:

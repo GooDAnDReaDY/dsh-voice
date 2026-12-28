@@ -1,3 +1,13 @@
+## 0.10.14 (2026-12-28)
+
+### Added
+- Long-audio chunking (#480): new `lib/audio-chunker.js` uses ffmpeg `silencedetect` around `chunkDurationSec` (default 600 s) with bounded `maxAudioDurationSec` (7200 s), temp directory cleanup in finally, AbortSignal checks, sequential chunk transcription, shifted timestamps for SRT/Markdown and `chunksCount` diagnostics; `transcribe_audio` adds `diarize` and `format` (`plain|markdown|srt`).
+- Video audio extraction (#501): magic-byte detection for MP4/MOV (`ftyp` brands) and Matroska/MKV; `allowVideoExtraction` (default true) gates ffmpeg `-vn -ac 1 -ar 16000 -f wav` extraction with `-t maxAudioDurationSec`; missing audio stream returns structured `NO_AUDIO_STREAM` HTTP 400; integrated in `/dsh-voice/transcribe` and `transcribe_audio`.
+- Local offline diarization and speaker renaming (#485): pinned `diarization-segmentation` and `diarization-embedding` SHA-256 catalog models, optional `sherpa-onnx-offline-speaker-diarization` turn parsing/alignment with graceful `diarizationHint` when unavailable, `speakerNames` mapping for SRT/Markdown/plain, trusted `POST /dsh-voice/transcript/export`, and a compact speaker-mapping/export panel in file transcription preview.
+
+### Tests
+- Added `test/features-01014.test.mjs` and `test/audit-01014.test.mjs` (audit #527–#531, including speaker-ID underscore preservation and HTML/Markdown name sanitization); `npm test` 527/527 pass.
+
 ## 0.10.13 (2026-12-28)
 
 ### Added

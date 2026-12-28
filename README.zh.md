@@ -107,6 +107,9 @@ graph LR
 * 🧠 **Correction Learning v2**：支持 1–3 词短语替换学习（过滤 PII/停用词），达到 `learningThreshold` 时在输入框显示可自动隐藏的确认条，并提供批量接受/忽略/重置/导出接口。
 * 📚 **项目词汇表与配置档**：`projectGlossary` 安全索引清单脚本/依赖、README 标题/代码与 `src`/`lib` 顶层模块（缓存、symlink 防护、脱敏），按工作区保存语言/模式/自定义提示/额外术语配置；设置页显示术语数量和刷新按钮。
 * 🔎 **语音笔记搜索**：opt-in `enableVoiceNotesSearch` 本地保存笔记/草稿（原子 0600）并提供只读 `search_voice_notes` 工具，支持日期/模式/文本过滤、PII 脱敏与 4000 字符输出上限。
+* 🎞 **视频音频提取**：`allowVideoExtraction`（默认开启）使用 ffmpeg `-vn` 从 MP4/MKV/MOV 提取 16kHz 单声道音频并受 `maxAudioDurationSec` 限制；无音频流返回结构化 `NO_AUDIO_STREAM`。
+* ✂️ **长音频切分**：超过 `chunkDurationSec`（600 秒）或 20MB 的音频在 ffmpeg 静音附近切分，自动清理临时目录，偏移 SRT/Markdown 时间码并统计 `chunksCount`；`transcribe_audio` 支持 `diarize`/`format`。
+* 🗣 **本地离线说话人分离与重命名**：Model Manager 提供带 SHA-256 固定的 segmentation/embedding 模型；缺少模型时返回 `diarizationHint`；说话人映射同步到 SRT/Markdown/纯文本与文件预览面板。
 
 ---
 
@@ -254,6 +257,9 @@ dsh plugin --profile web add @goodandready/dsh-voice
     projectGlossary: true         # 自动索引当前项目清单/README/src/lib 术语
     maxProjectTerms: 80           # 项目术语最大数量
     enableVoiceNotesSearch: false # 开启本地笔记历史与只读 search_voice_notes 工具
+    allowVideoExtraction: true    # 通过 ffmpeg 从 MP4/MKV/MOV 提取音频
+    maxAudioDurationSec: 7200     # 音频/视频最大处理时长
+    chunkDurationSec: 600         # 长音频按静音切分的目标块时长
 ```
 
 > **输入框按钮可见性 (#326, #328)**：

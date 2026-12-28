@@ -117,6 +117,9 @@ graph LR
 * 🧠 **Correction Learning v2**: изучение замен 1–3 слов с фильтрацией PII/стоп-слов, inline-чип подтверждения в композере при достижении `learningThreshold`, массовые действия `/dsh-voice/learning`.
 * 📚 **Проектный словарь и профили**: `projectGlossary` безопасно индексирует манифесты (scripts/dependencies), заголовки/код README и модули верхних уровней `src`/`lib` с кэшем, защитой symlink и redaction; хранит профили воркспейса (`language`, `dictationMode`, `customPrompt`, `extraTerms`).
 * 🔎 **Поиск голосовых заметок**: opt-in `enableVoiceNotesSearch` сохраняет локальные заметки/черновики (0600) и даёт read-only инструмент `search_voice_notes` с фильтрами по дате/режиму/запросу, редакцией PII и лимитом 4000 символов.
+* 🎞 **Извлечение аудио из видео**: `allowVideoExtraction` (по умолчанию вкл.) извлекает mono 16 kHz WAV из MP4/MKV/MOV через ffmpeg `-vn` с лимитом `maxAudioDurationSec`; без аудиодорожки — структурированная ошибка `NO_AUDIO_STREAM`.
+* ✂️ **Нарезка длинного аудио**: файлы > `chunkDurationSec` (600 с) или >20 МБ режутся у пауз ffmpeg с очисткой temp, смещением таймкодов SRT/Markdown, `chunksCount` и `transcribe_audio(diarize, format)`.
+* 🗣 **Локальная диаризация и переименование спикеров**: модели segmentation/embedding с pinned SHA-256 в Model Manager; при отсутствии — `diarizationHint`; карта имён применяется в SRT/Markdown/plain и панели превью файла.
 
 ---
 
@@ -268,6 +271,9 @@ dsh plugin --profile web add @goodandready/dsh-voice
     projectGlossary: true         # индексировать термины из манифестов/README/src/lib проекта
     maxProjectTerms: 80           # максимум извлекаемых терминов проекта
     enableVoiceNotesSearch: false # локальная история заметок + read-only инструмент search_voice_notes
+    allowVideoExtraction: true    # извлекать аудио из MP4/MKV/MOV через ffmpeg
+    maxAudioDurationSec: 7200     # максимальная длительность аудио/видео
+    chunkDurationSec: 600         # целевой размер чанка длинного аудио по тишине
 ```
 
 > **Видимость кнопок поля ввода (#326, #328)**:

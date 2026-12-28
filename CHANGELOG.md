@@ -1,3 +1,17 @@
+## 0.10.15 (2026-12-28)
+
+### Added
+- Local Silero VAD v5 ONNX via Model Manager (#478): `silero-vad-v5` catalog entry with pinned SHA-256, trusted `GET /dsh-voice/vad/model`, local onnxruntime-web runtime assets served from `/dsh-voice/vad/runtime/*`, and `/dsh-voice/vad/status` fields `localModelInstalled`, `modelVersion`, `recommendedEngine`, `localRuntimeInstalled`; client runs inference in a Web Worker with main-thread/heuristic fallback and uses only local routes when `localOnly` is enabled.
+- RNNoise WASM noise suppression and microphone check (#490): `noiseSuppressionMode` (`browser|rnnoise|off`) with legacy boolean compatibility, `rnnoise-wasm` catalog entry, local `/dsh-voice/rnnoise/*` routes, an AudioWorklet RNNoise chain with browser fallback, and a 3-second microphone check reporting dBFS, verdict and suggested `noiseGateDb`.
+- Tab audio capture (#505): `tabCaptureEnabled`/`tabCaptureMixMic`, explicit Chromium `getDisplayMedia` capture of a browser tab, chunked transcription through `/dsh-voice/transcribe`, live transcript panel with Markdown/SRT export, and track cleanup on stop or source end.
+- Spoken formatting commands (#504): `spokenFormatting` converts RU/EN phrases (new line, paragraph, bullet, heading, code block, brackets, colon, semicolon, arrow) into Markdown before polish while skipping `verbatim` mode and false-positive contexts.
+
+### Fixed
+- R4 audit (#534–#539): RNNoise AudioWorklet now instantiates the compiled WebAssembly module; the Silero VAD Worker receives verified onnxruntime-web bytes (single load, SHA-256 checked); removing one runtime model no longer deletes sibling assets; tab capture uses sequential chunk offsets and keeps active transcripts from being cleared; the duplicate legacy noise checkbox was removed; local RNNoise WASM is hash-verified on the client.
+
+### Tests
+- Added `test/features-01015.test.mjs` and `test/audit-01015.test.mjs`; `npm test` 540/540 pass.
+
 ## 0.10.14 (2026-12-28)
 
 ### Added

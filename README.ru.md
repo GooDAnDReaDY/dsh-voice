@@ -120,6 +120,10 @@ graph LR
 * 🎞 **Извлечение аудио из видео**: `allowVideoExtraction` (по умолчанию вкл.) извлекает mono 16 kHz WAV из MP4/MKV/MOV через ffmpeg `-vn` с лимитом `maxAudioDurationSec`; без аудиодорожки — структурированная ошибка `NO_AUDIO_STREAM`.
 * ✂️ **Нарезка длинного аудио**: файлы > `chunkDurationSec` (600 с) или >20 МБ режутся у пауз ffmpeg с очисткой temp, смещением таймкодов SRT/Markdown, `chunksCount` и `transcribe_audio(diarize, format)`.
 * 🗣 **Локальная диаризация и переименование спикеров**: модели segmentation/embedding с pinned SHA-256 в Model Manager; при отсутствии — `diarizationHint`; карта имён применяется в SRT/Markdown/plain и панели превью файла.
+* 🎙 **Локальный Silero VAD ONNX и Web Worker (#478)**: Model Manager устанавливает `silero-vad-v5` и ассеты runtime onnxruntime-web (pinned SHA-256); хост раздаёт их по `/dsh-voice/vad/model` и `/dsh-voice/vad/runtime/*`; инференс выполняется в Web Worker и работает офлайн при `localOnly` с откатом на RMS/ZCR-эвристику.
+* 🔇 **RNNoise WASM и проверка микрофона (#490)**: `noiseSuppressionMode` (`browser`, `rnnoise`, `off`; старый boolean `noiseSuppression` поддерживается); RNNoise работает в AudioWorklet с откатом на браузерный NS, а в настройках есть 3-секундная проверка микрофона с dBFS, вердиктом и рекомендуемым noise gate.
+* 🖥 **Захват звука вкладки (#505)**: при `tabCaptureEnabled` появляется кнопка захвата вкладки браузера (с опциональным микшированием микрофона), чанковая транскрибация, живая панель транскрипта и экспорт Markdown/SRT.
+* 🗣 **Голосовые команды форматирования (#504)**: `spokenFormatting` превращает фразы «новая строка», «новый абзац», «пункт списка», «заголовок», «открой блок кода» (RU/EN) в Markdown до полировки; режим verbatim и обычные предложения не затрагиваются.
 
 ---
 

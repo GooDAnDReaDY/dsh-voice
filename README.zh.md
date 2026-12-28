@@ -110,6 +110,10 @@ graph LR
 * 🎞 **视频音频提取**：`allowVideoExtraction`（默认开启）使用 ffmpeg `-vn` 从 MP4/MKV/MOV 提取 16kHz 单声道音频并受 `maxAudioDurationSec` 限制；无音频流返回结构化 `NO_AUDIO_STREAM`。
 * ✂️ **长音频切分**：超过 `chunkDurationSec`（600 秒）或 20MB 的音频在 ffmpeg 静音附近切分，自动清理临时目录，偏移 SRT/Markdown 时间码并统计 `chunksCount`；`transcribe_audio` 支持 `diarize`/`format`。
 * 🗣 **本地离线说话人分离与重命名**：Model Manager 提供带 SHA-256 固定的 segmentation/embedding 模型；缺少模型时返回 `diarizationHint`；说话人映射同步到 SRT/Markdown/纯文本与文件预览面板。
+* 🎙 **本地 Silero VAD ONNX 与 Web Worker (#478)**：Model Manager 安装 `silero-vad-v5` 和 onnxruntime-web 运行时资源（固定 SHA-256）；主机通过 `/dsh-voice/vad/model` 与 `/dsh-voice/vad/runtime/*` 提供；推理在 Web Worker 中执行，`localOnly` 下完全离线，缺少资源时回退到 RMS/ZCR 启发式。
+* 🔇 **RNNoise WASM 与麦克风检查 (#490)**：`noiseSuppressionMode`（`browser`/`rnnoise`/`off`，兼容旧 boolean `noiseSuppression`）；RNNoise 在 AudioWorklet 中运行并在失败时回退浏览器降噪；设置中提供 3 秒麦克风检查，显示 dBFS、结论与建议的噪声门限。
+* 🖥 **标签页音频捕获 (#505)**：开启 `tabCaptureEnabled` 后显示捕获按钮，捕获浏览器标签页音频（可选混入麦克风），分块转写，实时转录面板并支持导出 Markdown/SRT。
+* 🗣 **语音格式命令 (#504)**：`spokenFormatting` 在润色前将“换行”“新段落”“列表项”“标题”“开始代码块”等 RU/EN 短语转换为 Markdown；verbatim 模式与普通句子不受影响。
 
 ---
 

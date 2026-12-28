@@ -80,7 +80,7 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.14 in isolated DSH 0.4.0-rc.1 (Light theme): video audio extraction setting and updated audio/prompt options.
+Real UI of `@goodandready/dsh-voice` 0.10.15 in isolated DSH 0.4.0-rc.1 (Light theme): noise suppression mode, microphone check, spoken formatting and tab capture settings, and the composer tab audio capture button after saving.
 
 ---
 
@@ -125,6 +125,10 @@ Real UI of `@goodandready/dsh-voice` 0.10.14 in isolated DSH 0.4.0-rc.1 (Light t
 * 🎞 **Video audio extraction (#501)**: `allowVideoExtraction` (default true) extracts mono 16 kHz audio from MP4/MKV/MOV with ffmpeg `-vn`, bounded by `maxAudioDurationSec`; videos without audio return structured `NO_AUDIO_STREAM`.
 * ✂️ **Long-audio chunking (#480)**: audio over `chunkDurationSec` (default 600 s) or 20 MB is split near ffmpeg-detected silence with temp cleanup, shifted SRT/Markdown timestamps, `chunksCount`, and `transcribe_audio(diarize, format)` support.
 * 🗣 **Local offline diarization & speaker rename (#485)**: pinned diarization-segmentation/embedding models in Model Manager; missing models degrade with `diarizationHint`; speaker names map across SRT/Markdown/plain and the file preview panel.
+* 🎙 **Local Silero VAD ONNX & Web Worker (#478)**: Model Manager installs `silero-vad-v5` and the onnxruntime-web runtime assets (pinned SHA-256); the host serves them at `/dsh-voice/vad/model` and `/dsh-voice/vad/runtime/*`; inference runs in a Web Worker and works offline under `localOnly`, falling back to the RMS/ZCR heuristic when assets are missing.
+* 🔇 **RNNoise WASM & microphone check (#490)**: `noiseSuppressionMode` (`browser`, `rnnoise`, `off`; legacy `noiseSuppression` boolean still honoured); RNNoise runs in an AudioWorklet with browser fallback, and Hardware settings include a 3-second microphone check showing dBFS levels, a verdict and a suggested noise gate.
+* 🖥 **Tab audio capture (#505)**: enable `tabCaptureEnabled` to show a capture button that records a browser tab (optionally mixed with the microphone), transcribes in chunks, shows a live transcript panel and exports Markdown/SRT.
+* 🗣 **Spoken formatting commands (#504)**: `spokenFormatting` turns phrases like “new line”, “new paragraph”, “bullet point”, “heading”, “open code block” (RU/EN) into Markdown before polish; verbatim mode and ordinary sentences are unaffected.
 
 ---
 

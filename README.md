@@ -80,7 +80,7 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.12 in isolated DSH 0.4.0-rc.1 (Light theme): new dictation cohesion / active-file context settings and raw/polished word-level diff preview.
+Real UI of `@goodandready/dsh-voice` 0.10.13 in isolated DSH 0.4.0-rc.1 (Light theme): correction learning threshold/history settings and the project glossary auto-index card.
 
 ---
 
@@ -118,6 +118,10 @@ Real UI of `@goodandready/dsh-voice` 0.10.12 in isolated DSH 0.4.0-rc.1 (Light t
 * 🔁 **Polish Diff & Edit Commands (#497)**: voice messages show Raw/Polished tabs with an optional word-diff view; dictation keeps a `Polished ⇄ Raw` chip with undo preserved. Say “delete last sentence”, “clear input” or “use raw text” as a standalone command to edit the draft.
 * 🧵 **Cohesion Across Pauses (#503)**: `sessionCohesion` and `cohesionWindowSec` pass the last sentences of the current dictation session into the next STT/polish request and remove duplicated boundary words; cloud requests redact secrets/PII.
 * 📎 **Active File Context (#507)**: in `bug`/`task` modes, `attachActiveFileContext` (off by default) attaches a relative active file path and up to 500 selected characters to the polish prompt; the recording pill shows a removable badge and cloud prompts are redacted.
+* 🧠 **Correction Learning v2 (#477)**: learns 1–3 word phrase fixes (PII/stop-word filtered), suggests them with an inline auto-hiding `Remember: X → Y? [Yes] [No]` chip when `learningThreshold` is reached, and supports bulk accept/dismiss/reset/export on `/dsh-voice/learning`.
+* 📚 **Project Glossary & Profiles (#483)**: `projectGlossary` indexes manifest scripts/dependencies, README headings/code and top-level `src`/`lib` modules safely (cache, symlink protection, redaction) with per-workspace language/mode/customPrompt/extraTerms profiles; settings show term count and refresh.
+* 🔎 **Voice Notes Search (#492)**: opt-in `enableVoiceNotesSearch` persists local notes/drafts (atomic 0600) and exposes read-only `search_voice_notes` with date/mode/query filters, PII redaction and a 4000-char output cap.
+* 🤖 **Agent tool**: `search_voice_notes(query?, sinceDays?, mode?, limit?)` returns redacted local note snippets only when `enableVoiceNotesSearch` is enabled.
 
 ---
 
@@ -265,6 +269,10 @@ Open **Settings → Plugins → Plugin settings → Voice** in the Web UI:
     sessionCohesion: true         # carry the last sentences into the next chunk for continuity
     cohesionWindowSec: 30         # reset cohesion context after 30 s without dictation
     attachActiveFileContext: false # bug/task: attach relative file path + up to 500 selected characters
+    learningThreshold: 3          # repeated edits before suggesting a learned 1-3 word replacement
+    projectGlossary: true         # index terms from the active workspace manifests/README/src/lib
+    maxProjectTerms: 80           # maximum extracted project terms
+    enableVoiceNotesSearch: false # opt-in local note history + read-only search_voice_notes tool
 ```
 
 > **Composer button visibility (#326, #328)**:

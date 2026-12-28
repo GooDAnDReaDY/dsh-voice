@@ -1,3 +1,13 @@
+## 0.10.13 (2026-12-28)
+
+### Added
+- Correction Learning v2 (#477): `extractCorrections` captures 1–3 word phrase replacements (RU/EN) with stop-word, numeric and secret/PII filtering via `redactText`; `learningThreshold` (1–10, default 3) is dynamic; `learning-routes` adds `accept_all`, `dismiss_all`, `reset_ignored` and `export`; the composer shows an auto-hiding `Remember: X → Y? [Yes] [No]` chip at threshold.
+- Project glossary and profiles (#483): new `lib/project-glossary.js` safely indexes package/pyproject/Cargo manifests, README headings/inline code and top-level `src`/`lib` module names with cache, symlink escape protection, PII filtering and bounded output; `glossary-store` stores per-workspace overrides (`language`, `dictationMode`, `customPrompt`, `extraTerms`); `GET/POST /dsh-voice/glossary/project` and client auto-loading/effective-profile override apply them; settings card shows loaded term count and refresh.
+- Voice notes search tool (#492): new `lib/voice-notes.js` stores local notes/drafts (atomic 0600) only when opt-in `enableVoiceNotesSearch` is true and implements bounded, date/mode/query-filtered, PII-redacted search; read-only agent tool `search_voice_notes` refuses calls while disabled, returns redacted snippets with a 4000-character output cap, and is concurrency-safe.
+
+### Tests
+- Added `test/features-01013.test.mjs` and `test/audit-01013.test.mjs` (audit #521–#524); `npm test` 517/517 pass.
+
 ## 0.10.12 (2026-12-28)
 
 ### Added

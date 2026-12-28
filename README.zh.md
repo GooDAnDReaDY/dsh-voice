@@ -104,6 +104,9 @@ graph LR
 * 🔁 **润色对比与语音编辑**：预览中提供“原文/润色”切换及可选的词级差异视图，听写后保留 `Polished ⇄ Raw` 切换片并保持撤销；可独立说“删除最后一句”“清空输入”“恢复原文”来编辑草稿。
 * 🧵 **跨停顿连贯上下文**：`sessionCohesion` 与 `cohesionWindowSec` 将上一段末尾句子带入下一次 STT/润色，并去除边界重复词；发送到云端前会脱敏。
 * 📎 **当前文件上下文**：在 `bug`/`task` 模式下，`attachActiveFileContext`（默认关闭）附加相对文件路径和最多 500 个所选字符；录音胶囊显示可一键解绑的文件徽标，云端上下文会脱敏。
+* 🧠 **Correction Learning v2**：支持 1–3 词短语替换学习（过滤 PII/停用词），达到 `learningThreshold` 时在输入框显示可自动隐藏的确认条，并提供批量接受/忽略/重置/导出接口。
+* 📚 **项目词汇表与配置档**：`projectGlossary` 安全索引清单脚本/依赖、README 标题/代码与 `src`/`lib` 顶层模块（缓存、symlink 防护、脱敏），按工作区保存语言/模式/自定义提示/额外术语配置；设置页显示术语数量和刷新按钮。
+* 🔎 **语音笔记搜索**：opt-in `enableVoiceNotesSearch` 本地保存笔记/草稿（原子 0600）并提供只读 `search_voice_notes` 工具，支持日期/模式/文本过滤、PII 脱敏与 4000 字符输出上限。
 
 ---
 
@@ -247,6 +250,10 @@ dsh plugin --profile web add @goodandready/dsh-voice
     sessionCohesion: true         # 将上一段末尾句子带入下一段听写以保持连贯
     cohesionWindowSec: 30         # 30 秒无听写后重置连贯上下文
     attachActiveFileContext: false # bug/task：附加相对文件路径和最多 500 个所选字符
+    learningThreshold: 3          # 达到该重复编辑次数后提示学习 1-3 词替换
+    projectGlossary: true         # 自动索引当前项目清单/README/src/lib 术语
+    maxProjectTerms: 80           # 项目术语最大数量
+    enableVoiceNotesSearch: false # 开启本地笔记历史与只读 search_voice_notes 工具
 ```
 
 > **输入框按钮可见性 (#326, #328)**：

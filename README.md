@@ -80,9 +80,24 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.19 in isolated DSH 0.4.0-rc.1 (Light theme): Live Translate & confidence threshold in hardware settings, macro sandbox and Local Model Manager in the R8 candidate after saving.
+Real UI of `@goodandready/dsh-voice` 0.10.20 in isolated DSH 0.4.0-rc.1 (Light theme): Config profiles export/import with 3 presets, TTS auto-speak and external trigger opt-in in the R9 candidate after saving.
 
 ---
+
+## 📝 What's New in 0.10.20
+- 🔊 **Two-way voice mode (#482)**: `POST /dsh-voice/tts` adds a fallback `ttsChain` — `browser-speech` (`window.speechSynthesis`) works out of the box, plus local `piper`/`kokoro` (`ttsBaseUrl` OpenAI-compatible `/audio/speech`), cloud `openai-tts`, `deepgram-aura` and custom `ttsProviders`. Text is cleaned of markdown and long code blocks (code block omitted), PII is redacted before cloud TTS, `localOnly` blocks cloud providers, and cloud cost is priced and charged to `dailyBudgetUsd`; the client adds a Speak button, `ttsAutoSpeak` toggle and barge-in (`dsh:tts:cancel`) that instantly stops speech when VAD hears the user and starts recording.
+- ⌨️ **External trigger endpoint (#502)**: opt-in `externalTriggerEnabled` (default false) enables strictly loopback `POST /dsh-voice/trigger` (`toggle`, `start`, `stop`, `cancel`, `cycle_mode`, optional `mode`) requiring `x-dsh-voice-token` or a session cookie; SSE `/dsh-voice/events` wakes the active/focused tab, and only one active tab handles each trigger. Works with OS hotkeys, Stream Deck and USB pedals:
+  ```bash
+  TOKEN=$(curl -s http://127.0.0.1:3000/dsh-voice/status | jq -r .sessionToken)
+  curl -s -X POST http://127.0.0.1:3000/dsh-voice/trigger \
+    -H "Content-Type: application/json" -H "X-DSH-Voice-Token: $TOKEN" \
+    -d '{"action":"toggle"}'
+  ```
+  - **AutoHotkey (Windows)**: `^!v::Run, curl.exe -s -X POST http://127.0.0.1:3000/dsh-voice/trigger -H "Content-Type: application/json" -H "X-DSH-Voice-Token: <TOKEN>" -d "{\"action\":\"toggle\"}"`
+  - **macOS Shortcuts**: add a "Run Shell Script" action with the `curl` command above (`start`/`stop` for push-to-talk) and assign a keyboard shortcut.
+  - **Linux xbindkeys** (`~/.xbindkeysrc`): `"curl -s -X POST http://127.0.0.1:3000/dsh-voice/trigger -H 'Content-Type: application/json' -H 'X-DSH-Voice-Token: <TOKEN>' -d '{\"action\":\"toggle\"}'"` + `Alt+v`.
+- 🗂️ **Portable config profiles & presets (#499)**: `GET /dsh-voice/config/export` produces versioned JSON (`schemaVersion: 1`) with secrets, key env names, absolute paths and local URLs stripped (`?includeLocalUrls=1` loopback-only opt-in); `POST /dsh-voice/config/import` supports `dryRun` diff preview, `merge` (keeps existing dictionaries/macros/hotkeys) and `replace`, validates via BaseConfig, enforces 256 KB limit, rejects prototype pollution, and requires loopback for sensitive fields. UI adds Export/Import and 3 one-click presets: **Privacy Local-Only**, **Fast Cloud Dev**, **Meeting & Notes**.
+- 🛠️ **Audit fixes (#580–#584)**: remote `piper`/`kokoro` endpoints are treated as cloud for `localOnly`, `redactPII` and budget; config import validates top-level and wrapped `schemaVersion`; merge preserves `dictationPrompts` and `vocabulary`; trigger SSE clients/ping timers close on dispose; TTS provider fetches abort after 30 s and fall back.
 
 ## 📝 What's New in 0.10.19
 - 🌐 **Live Translate & code-switching (#487)**: `translateTo` (`off|en|ru|zh`) plus per-request override. Native STT translate is used when available (local whisper `translate=true`, Groq/OpenAI-compatible `/audio/translations`) and an LLM post-translate fallback preserves technical terms, `camelCase`/`snake_case` identifiers and `jargonDictionary`; `redactPII` runs before remote translation, `localOnly` allows only local Whisper/loopback LLM, `verbatim` keeps the original; composer toggle (`RU→EN`), settings select and `hotkeys[]` `translate` action.
@@ -330,6 +345,12 @@ Registers `transcribe_audio(file_path, language?)` in `ctx.tools`, allowing agen
 * `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode, diarize? }` → `{ ok, text, provider, tookMs, segments?, diarized?, srt?, markdown?, plain? }` (`diarize: true` asks Deepgram for `utterances` → speaker/time segments, jargon-corrected, plus host-built SRT/Markdown/plain exports)
 * `POST /dsh-voice/polish` — `{ text }` → `{ ok, text }`
 * `GET /dsh-voice/status` — Returns daemon status, active chains, SenseVoice and `effectiveSensevoiceProvider`. Requires a trusted same-origin or loopback caller; emits `sessionToken` exclusively to loopback callers (#292).
+* `POST /dsh-voice/tts` — `{ text }` (trusted, ≤4000 chars) → `audio/mpeg`/`audio/wav` from the `ttsChain`, or `{ ok, browserSpeech: true, text, voice }` for `browser-speech`; honors markdown/code preparation, `redactPII`, `localOnly` and `dailyBudgetUsd` (#482).
+* `POST /dsh-voice/trigger` — opt-in loopback `{ action: toggle|start|stop|cancel|cycle_mode, mode? }` with `x-dsh-voice-token` or session cookie; returns `{ ok, deliveredClients, action }` (#502).
+* `GET /dsh-voice/events` — SSE stream (`event: trigger`) delivering external triggers to exactly one active/focused UI tab (#502).
+* `GET /dsh-voice/config/export` — sanitized versioned profile (secrets/absolute paths/local URLs stripped; `?includeLocalUrls=1` loopback-only) (#499).
+* `POST /dsh-voice/config/import` — `{ settings, mode: merge|replace, dryRun? }` with diff preview, BaseConfig validation, 256 KB limit, prototype-pollution guard, loopback-only sensitive fields (#499).
+* `GET /dsh-voice/config/presets` — built-in Privacy Local-Only, Fast Cloud Dev, and Meeting & Notes presets (#499).
 * `GET/PUT/POST /dsh-voice/config` — Reads live configuration; `PUT`/`POST` persist it across the network with automatic session token rotation (#292).
 * `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 1-click model installation status and trigger (protected by `isTrustedCaller`, model paths redacted).
 * `GET/POST /dsh-voice/glossary?key=...` — Per-project STT glossary read and merge.

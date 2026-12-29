@@ -76,6 +76,18 @@ graph LR
 
 ---
 
+## 📝 0.10.20 更新说明
+- 🔊 **双向语音模式 (#482)**：`POST /dsh-voice/tts` 与回退链 `ttsChain` — `browser-speech`（`window.speechSynthesis`）开箱即用，并支持本地 `piper`/`kokoro`（`ttsBaseUrl`，OpenAI 兼容 `/audio/speech`）、云端 `openai-tts`、`deepgram-aura` 和自定义 `ttsProviders`。文本会清理 Markdown 与长代码块（省略代码块），云端 TTS 前执行 `redactPII`，`localOnly` 禁止云端，费用计入 `pricing.js` 与 `dailyBudgetUsd`；客户端提供朗读按钮、`ttsAutoSpeak` 开关和 barge-in（`dsh:tts:cancel`），VAD 检测到用户说话时立即停止播放并开始录音。
+- ⌨️ **外部触发端点 (#502)**：启用 `externalTriggerEnabled`（默认关闭）后提供仅限回环的 `POST /dsh-voice/trigger`（`toggle`、`start`、`stop`、`cancel`、`cycle_mode`，可选 `mode`），需 `x-dsh-voice-token` 或会话 cookie；SSE `/dsh-voice/events` 只向一个活跃/聚焦标签页发送命令。支持系统热键、Stream Deck 与脚踏板；使用 `curl` 示例（AutoHotkey / macOS Shortcuts / Linux xbindkeys）：
+  ```bash
+  TOKEN=$(curl -s http://127.0.0.1:3000/dsh-voice/status | jq -r .sessionToken)
+  curl -s -X POST http://127.0.0.1:3000/dsh-voice/trigger \
+    -H "Content-Type: application/json" -H "X-DSH-Voice-Token: $TOKEN" \
+    -d '{"action":"toggle"}'
+  ```
+- 🗂️ **可移植配置档案与预设 (#499)**：`GET /dsh-voice/config/export` 输出带版本 JSON（`schemaVersion: 1`），移除密钥、key-env 名称、绝对路径与本地 URL（`?includeLocalUrls=1` 仅回环可选）；`POST /dsh-voice/config/import` 支持 `dryRun` diff 预览、`merge`（保留现有词典/宏/快捷键）与 `replace`、BaseConfig 校验、256 KB 限制、原型污染防护及敏感字段回环限制。界面提供导出/导入与 3 个一键预设：**Privacy Local-Only**、**Fast Cloud Dev**、**Meeting & Notes**。
+- 🛠️ **审计修复 (#580–#584)**：远程 `piper`/`kokoro` 端点按云端处理 `localOnly`/`redactPII`/预算；配置导入校验顶层与封装 `schemaVersion`；merge 保留 `dictationPrompts` 与 `vocabulary`；trigger SSE 客户端与 ping 定时器随 dispose 关闭；TTS 请求 30 秒超时中止并回退。
+
 ## 📝 0.10.19 更新说明
 - 🌐 **实时翻译与 code-switching (#487)**：新增 `translateTo`（`off|en|ru|zh`）及单次请求覆盖。优先使用原生 STT 翻译（本地 whisper `translate=true`、Groq/OpenAI 兼容 `/audio/translations`），回退到 LLM 后翻译并保留技术术语、`camelCase`/`snake_case` 标识符与 `jargonDictionary`；远程翻译前执行 `redactPII`，`localOnly` 仅允许本地 Whisper/回环 LLM，`verbatim` 保持原文；输入框切换按钮（`RU→EN`）、设置下拉框及 `hotkeys[]` 的 `translate` 动作。
 - ⚡ **宏沙盒与命名槽位 (#491)**：宏触发器支持命名 `{slot}`（防 ReDoS 的有界匹配）、内置 `{date}`、`{time}`、`{mode}`、可选 `autoSend`（默认关闭，破坏性斜杠命令需确认）及 `testVoiceMacros` 跟踪；设置新增实时「测试短语」沙盒、4 个一键预设与 autoSend 复选框。
@@ -312,6 +324,12 @@ dsh plugin --profile web add @goodandready/dsh-voice
 * `POST /dsh-voice/transcribe` — 音频转写：`{ dataBase64, mimeType, mode, diarize? }` → `{ ok, text, provider, tookMs, segments?, diarized?, srt?, markdown?, plain? }`（`diarize: true` 请求 Deepgram `utterances`，返回应用术语词典后的带说话人与时间的分段，以及主机生成的 SRT/Markdown/plain）
 * `POST /dsh-voice/polish` — 文本模型润色：`{ text }` → `{ ok, text }`
 * `GET /dsh-voice/status` — 查询后端状态、服务商健康度、SenseVoice 及 effectiveSensevoiceProvider。仅接受受信任的 same-origin 或 loopback 调用；`sessionToken` 只发放给 loopback 调用方（#292）。
+* `POST /dsh-voice/tts` — `{ text }`（信任调用，≤4000 字符）→ 来自 `ttsChain` 的 `audio/mpeg`/`audio/wav` 或 `browser-speech` 的 `{ ok, browserSpeech: true, text, voice }`；遵守 Markdown/代码块清理、`redactPII`、`localOnly` 与 `dailyBudgetUsd`（#482）。
+* `POST /dsh-voice/trigger` — opt-in 回环 `{ action: toggle|start|stop|cancel|cycle_mode, mode? }`，需 `x-dsh-voice-token` 或会话 cookie；返回 `{ ok, deliveredClients, action }`（#502）。
+* `GET /dsh-voice/events` — SSE 流（`event: trigger`），仅向一个活跃/聚焦 UI 标签页发送外部触发（#502）。
+* `GET /dsh-voice/config/export` — 清除密钥/绝对路径/本地 URL 的带版本档案（`?includeLocalUrls=1` 仅回环）（#499）。
+* `POST /dsh-voice/config/import` — `{ settings, mode: merge|replace, dryRun? }`，支持 diff 预览、BaseConfig 校验、256 KB 限制、原型污染防护与敏感字段回环限制（#499）。
+* `GET /dsh-voice/config/presets` — 内置 Privacy Local-Only、Fast Cloud Dev、Meeting & Notes 预设（#499）。
 * `GET/PUT/POST /dsh-voice/config` — 获取并跨网络安全持久化插件配置，自动轮换 session token（#292）。
 * `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 一键模型安装状态与触发接口（受 `isTrustedCaller` 保护，模型路径脱敏）。
 * `GET/POST /dsh-voice/glossary?key=...` — 读取并合并项目级 STT 词汇表。

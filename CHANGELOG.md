@@ -1,3 +1,21 @@
+## 0.10.20 (2026-12-29)
+
+### Added
+- Two-way TTS pipeline (#482): `lib/tts.js` provider chain (`browser-speech`, local `piper`/`kokoro` via `ttsBaseUrl`, `openai-tts`, `deepgram-aura`, custom `ttsProviders`), `prepareTtsText` markdown/code-block cleanup, per-cloud-provider `redactPII`, `localOnly` and budget filtering, `estimateTtsCostUsd` pricing and daily budget diagnostics; trusted `POST /dsh-voice/tts` (≤4000 chars) returns audio or browser-speech JSON; client Speak button, `ttsAutoSpeak`, barge-in cancel hook.
+- Loopback external trigger (#502): schema `externalTriggerEnabled` (default false), strictly loopback `POST /dsh-voice/trigger` with token/cookie auth and action validation, SSE `/dsh-voice/events` delivery to one active/focused tab, client EventSource receiver; curl/AutoHotkey/Shortcuts/xbindkeys docs.
+- Portable config profiles (#499): export (`schemaVersion: 1`) strips secrets/key-env names/absolute paths/local URLs with loopback-only `includeLocalUrls`; import supports `dryRun` diff, `merge`/`replace`, BaseConfig validation, 256 KB limit, prototype-pollution guard, loopback-only sensitive fields, token rotation; three built-in presets and UI Export/Import/Presets.
+
+### Tests
+- Added `test/features-01020.test.mjs`; `npm test` 625/625 pass.
+
+### Fixed
+- Audit R9 (#580): remote `piper`/`kokoro` TTS endpoints are no longer classified as local — `localOnly`, `redactPII` and budget filtering now apply based on `isLocalUrl(ttsBaseUrl)`.
+- Audit R9 (#581): `POST /dsh-voice/config/import` validates `schemaVersion` at both top level and inside `profile`; unsupported versions return 400 `schema-version`.
+- Audit R9 (#582): config `merge` preserves existing `dictationPrompts` (object merge) and `vocabulary` (deduplicated union), while `replace` still replaces.
+- Audit R9 (#583): trigger SSE clients and ping timers are closed on route/plugin dispose (`trigger.closeAll()` + cleanup effect).
+- Audit R9 (#584): TTS provider attempts enforce a 30 s AbortController timeout with fallback and route abort propagation on response close.
+- Audit regression coverage `test/audit-01020.test.mjs` (6 tests); `npm test` 631/631 pass.
+
 ## 0.10.19 (2026-12-29)
 
 ### Added

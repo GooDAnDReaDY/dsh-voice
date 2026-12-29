@@ -80,6 +80,21 @@ graph LR
 
 ---
 
+## 📝 Что нового в 0.10.20
+- 🔊 **Двусторонний голосовой режим (#482)**: `POST /dsh-voice/tts` и цепочка `ttsChain` — `browser-speech` (`window.speechSynthesis`) работает из коробки, плюс локальные `piper`/`kokoro` (`ttsBaseUrl`, OpenAI-совместимый `/audio/speech`), облачные `openai-tts`, `deepgram-aura` и кастомные `ttsProviders`. Текст очищается от markdown и длинных код-блоков («Код-блок пропущен»), перед облачным TTS выполняется `redactPII`, `localOnly` блокирует облако, стоимость учитывается в `pricing.js` и `dailyBudgetUsd`; в клиенте кнопка «Озвучить», тумблер `ttsAutoSpeak` и barge-in (`dsh:tts:cancel`) мгновенно останавливает озвучку при голосе пользователя и начинает запись.
+- ⌨️ **Внешний trigger для хоткеев (#502)**: opt-in `externalTriggerEnabled` (по умолчанию false) включает строго loopback `POST /dsh-voice/trigger` (`toggle`, `start`, `stop`, `cancel`, `cycle_mode`, опционально `mode`) с проверкой `x-dsh-voice-token` или cookie сессии; SSE `/dsh-voice/events` доставляет команду ровно в одну активную/сфокусированную вкладку. Примеры для AutoHotkey / macOS Shortcuts / Linux xbindkeys:
+  ```bash
+  TOKEN=$(curl -s http://127.0.0.1:3000/dsh-voice/status | jq -r .sessionToken)
+  curl -s -X POST http://127.0.0.1:3000/dsh-voice/trigger \
+    -H "Content-Type: application/json" -H "X-DSH-Voice-Token: $TOKEN" \
+    -d '{"action":"toggle"}'
+  ```
+  - **AutoHotkey (Windows)**: `^!v::Run, curl.exe -s -X POST http://127.0.0.1:3000/dsh-voice/trigger -H "Content-Type: application/json" -H "X-DSH-Voice-Token: <TOKEN>" -d "{\"action\":\"toggle\"}"`
+  - **macOS Shortcuts**: действие «Run Shell Script» с командой `curl` выше (`start`/`stop` для push-to-talk) и горячая клавиша.
+  - **Linux xbindkeys** (`~/.xbindkeysrc`): `"curl -s -X POST http://127.0.0.1:3000/dsh-voice/trigger -H 'Content-Type: application/json' -H 'X-DSH-Voice-Token: <TOKEN>' -d '{\"action\":\"toggle\"}'"` + `Alt+v`.
+- 🗂️ **Переносимые профили настроек и пресеты (#499)**: `GET /dsh-voice/config/export` возвращает версионированный JSON (`schemaVersion: 1`) без секретов, имён key-env, абсолютных путей и локальных URL (`?includeLocalUrls=1` только loopback); `POST /dsh-voice/config/import` поддерживает `dryRun` с diff, `merge` (сохраняет словари/макросы/хоткеи) и `replace`, валидацию BaseConfig, лимит 256 КБ, защиту от prototype pollution и loopback для чувствительных полей. В UI — Экспорт/Импорт и 3 пресета в 1 клик: **Privacy Local-Only**, **Fast Cloud Dev**, **Meeting & Notes**.
+- 🛠️ **Исправления аудита (#580–#584)**: удалённые `piper`/`kokoro` endpoint'ы теперь считаются облачными для `localOnly`, `redactPII` и бюджета; импорт проверяет `schemaVersion` на верхнем уровне и в обёртке; merge сохраняет `dictationPrompts` и `vocabulary`; SSE-клиенты и ping-таймеры trigger закрываются при dispose; TTS fetch абортится через 30 с и переходит к fallback.
+
 ## 📝 Что нового в 0.10.19
 - 🌐 **Live Translate и code-switching (#487)**: `translateTo` (`off|en|ru|zh`) и per-request override. Нативный перевод STT при наличии (локальный whisper `translate=true`, Groq/OpenAI-совместимые `/audio/translations`) и LLM-фоллбэк с сохранением технических терминов, идентификаторов `camelCase`/`snake_case` и `jargonDictionary`; перед удалённым переводом работает `redactPII`, при `localOnly` доступны только локальный Whisper/loopback LLM, `verbatim` сохраняет оригинал; тоггл в композере (`RU→EN`), select в настройках и действие `translate` в `hotkeys[]`.
 - ⚡ **Песочница макросов и именованные слоты (#491)**: триггеры макросов поддерживают именованные `{slot}` (ReDoS-безопасное ограниченное сопоставление), встроенные `{date}`, `{time}`, `{mode}`, опциональный `autoSend` (по умолчанию false, деструктивные slash-команды требуют подтверждения), трассировку `testVoiceMacros`; в настройках появились живая песочница «Проверить фразу», 4 пресета в 1 клик и чекбокс autoSend.
@@ -325,6 +340,12 @@ dsh plugin --profile web add @goodandready/dsh-voice
 * `POST /dsh-voice/transcribe` — `{ dataBase64, mimeType, mode, diarize? }` → `{ ok, text, provider, tookMs, segments?, diarized?, srt?, markdown?, plain? }` (`diarize: true` запрашивает у Deepgram `utterances` → сегменты со спикером и временем с применением словаря, плюс собранные на хосте SRT/Markdown/plain)
 * `POST /dsh-voice/polish` — `{ text }` → `{ ok, text }`
 * `GET /dsh-voice/status` — состояние демонов, цепочки, конфигурация SenseVoice, реалтайма и effectiveSensevoiceProvider. Требует доверенного same-origin или loopback-вызова; `sessionToken` выдаётся только loopback-вызовам (#292).
+* `POST /dsh-voice/tts` — `{ text }` (trusted, ≤4000 символов) → `audio/mpeg`/`audio/wav` из `ttsChain` или `{ ok, browserSpeech: true, text, voice }` для `browser-speech`; учитывает markdown/код-блоки, `redactPII`, `localOnly` и `dailyBudgetUsd` (#482).
+* `POST /dsh-voice/trigger` — opt-in loopback `{ action: toggle|start|stop|cancel|cycle_mode, mode? }` с `x-dsh-voice-token` или cookie сессии; возвращает `{ ok, deliveredClients, action }` (#502).
+* `GET /dsh-voice/events` — SSE-поток (`event: trigger`) для доставки внешних триггеров ровно в одну активную/сфокусированную вкладку (#502).
+* `GET /dsh-voice/config/export` — очищенный версионированный профиль без секретов/абсолютных путей/локальных URL (`?includeLocalUrls=1` только loopback) (#499).
+* `POST /dsh-voice/config/import` — `{ settings, mode: merge|replace, dryRun? }` с diff-предпросмотром, валидацией BaseConfig, лимитом 256 КБ, защитой от prototype pollution и loopback для чувствительных полей (#499).
+* `GET /dsh-voice/config/presets` — встроенные пресеты Privacy Local-Only, Fast Cloud Dev, Meeting & Notes (#499).
 * `GET/PUT/POST /dsh-voice/config` — получение и сохранение конфигурации плагина с ротацией session token (#292).
 * `GET/POST /dsh-voice/sensevoice-installer` — статус и установка модели SenseVoice в 1 клик (защита `isTrustedCaller`, пути моделей редактируются).
 * `GET/POST /dsh-voice/glossary?key=...` — чтение и объединение проектного STT-словаря.

@@ -80,9 +80,15 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.18 in isolated DSH 0.4.0-rc.1 (Light theme): Self-Check, Accuracy Benchmark and updated Model Manager/hardware settings in the R7 candidate after saving.
+Real UI of `@goodandready/dsh-voice` 0.10.19 in isolated DSH 0.4.0-rc.1 (Light theme): Live Translate & confidence threshold in hardware settings, macro sandbox and Local Model Manager in the R8 candidate after saving.
 
 ---
+
+## 📝 What's New in 0.10.19
+- 🌐 **Live Translate & code-switching (#487)**: `translateTo` (`off|en|ru|zh`) plus per-request override. Native STT translate is used when available (local whisper `translate=true`, Groq/OpenAI-compatible `/audio/translations`) and an LLM post-translate fallback preserves technical terms, `camelCase`/`snake_case` identifiers and `jargonDictionary`; `redactPII` runs before remote translation, `localOnly` allows only local Whisper/loopback LLM, `verbatim` keeps the original; composer toggle (`RU→EN`), settings select and `hotkeys[]` `translate` action.
+- ⚡ **Macro sandbox & named slots (#491)**: macro triggers can use named `{slot}` placeholders (ReDoS-safe bounded matching), built-ins `{date}`, `{time}`, `{mode}`, optional `autoSend` (default false, destructive slash commands ask confirmation), `testVoiceMacros` trace; settings adds live "Test phrase" sandbox, 4 one-click presets and an autoSend checkbox.
+- 🔍 **Low-confidence word highlighting (#495)**: Deepgram/Whisper confidence words normalized to `lowConfidenceWords` by `confidenceThreshold` (default 0.65) and redacted under `redactPII`; editable preview underlines uncertain words with a dashed theme-variable border, shows confidence on hover and opens quick edit on click; providers without confidence show no warnings.
+- 🛠️ **Audit fixes (#572–#576)**: linear ReDoS-safe macro slot matcher; verbatim disables native translate; non-native presets keep `/audio/transcriptions`; multi-chunk words/translated aggregated with offsets; macro autoSend falls back to `voice.inputActions` for submit.
 
 ## 📝 What's New in 0.10.18
 - 💤 **Idle Sleep for local daemons (#493)**: `daemonIdleTimeoutMin` (0 off, 5–240) puts idle whisper/SenseVoice daemons into a `SLEEPING` state and stops them safely (SIGTERM → SIGKILL) while active transcriptions block sleep; the next request wakes the daemon transparently, `/dsh-voice/status` exposes daemon states, `POST /dsh-voice/daemon/sleep` and `/wake` control them manually, and the status card shows Sleeping/Waking.

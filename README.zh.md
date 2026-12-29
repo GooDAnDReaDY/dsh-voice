@@ -76,6 +76,12 @@ graph LR
 
 ---
 
+## 📝 0.10.19 更新说明
+- 🌐 **实时翻译与 code-switching (#487)**：新增 `translateTo`（`off|en|ru|zh`）及单次请求覆盖。优先使用原生 STT 翻译（本地 whisper `translate=true`、Groq/OpenAI 兼容 `/audio/translations`），回退到 LLM 后翻译并保留技术术语、`camelCase`/`snake_case` 标识符与 `jargonDictionary`；远程翻译前执行 `redactPII`，`localOnly` 仅允许本地 Whisper/回环 LLM，`verbatim` 保持原文；输入框切换按钮（`RU→EN`）、设置下拉框及 `hotkeys[]` 的 `translate` 动作。
+- ⚡ **宏沙盒与命名槽位 (#491)**：宏触发器支持命名 `{slot}`（防 ReDoS 的有界匹配）、内置 `{date}`、`{time}`、`{mode}`、可选 `autoSend`（默认关闭，破坏性斜杠命令需确认）及 `testVoiceMacros` 跟踪；设置新增实时「测试短语」沙盒、4 个一键预设与 autoSend 复选框。
+- 🔍 **低置信度词高亮 (#495)**：Deepgram/Whisper 置信度词按 `confidenceThreshold`（默认 0.65）归一化为 `lowConfidenceWords`，`redactPII` 时同步脱敏；可编辑预览以主题变量虚线高亮不确定词，悬停显示置信度，点击快速编辑；无置信度时不显示警告。
+- 🛠️ **审计修复 (#572–#576)**：线性防 ReDoS 宏槽位匹配；verbatim 禁用原生翻译；非原生预设保持 `/audio/transcriptions`；多分片 words/translated 带偏移聚合；宏 autoSend 通过 `voice.inputActions` 回退提交。
+
 ## 📝 0.10.18 更新说明
 - 💤 **本地守护进程空闲休眠 (#493)**：`daemonIdleTimeoutMin`（0 关闭，5–240）让空闲的 whisper/SenseVoice 进入 `SLEEPING` 状态并安全停止（SIGTERM → SIGKILL），活跃转录会阻止休眠；下一次请求按需唤醒，`/dsh-voice/status` 返回状态，`POST /dsh-voice/daemon/sleep` 与 `/wake` 可手动控制，状态卡显示休眠/唤醒中。
 - 🖥️ **硬件自动顾问 (#489)**：`lib/hardware-advisor.js` 缓存检测 `arch/cores/ramGb/accelerator`（1 秒超时 `nvidia-smi`、Apple Silicon Metal、CPU 回退），不暴露主机名与路径；`GET /dsh-voice/models` 返回 `hardwareSummary` 及每个模型的 `recommended|compatible|heavy|insufficient_ram` 与 RTF；Model Manager 显示「推荐」徽标和内存警告。

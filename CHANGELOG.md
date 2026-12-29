@@ -1,3 +1,20 @@
+## 0.10.19 (2026-12-29)
+
+### Added
+- Live Translate and code-switching (#487): `translateTo: off|en|ru|zh` with per-request override; native STT translate for local-whisper/Groq/OpenAI-compatible (`/audio/translations`), LLM post-translate in polish preserving technical terms/code identifiers/jargon with `redactPII`, `localOnly` restricted to local Whisper/loopback LLM, `verbatim` explicit skip; composer toggle (RU→EN), settings select and `hotkeys[]` translate action.
+- Macro sandbox and multi-slot macros (#491): named `{slot}` triggers with ReDoS-safe bounded non-greedy groups, `{date}/{time}/{mode}` variables, `autoSend` default false with destructive-command confirmation, `testVoiceMacros` trace, `MACRO_PRESETS`, trusted `/dsh-voice/macros/test` + `/presets`, settings sandbox with live preview, one-click presets and autoSend checkbox.
+- Word-level confidence highlighting (#495): `lib/confidence.js`, Deepgram words + Whisper verbose_json normalization across Groq/local-whisper/OpenAI-compatible, `confidenceThreshold` (default 0.65), `/transcribe` `lowConfidenceWords`, redaction of words under `redactPII`, editable preview dashed theme-var underline with tooltip/edit, no warnings when confidence absent.
+
+### Fixed
+- Audit R8 (#572): replaced regex slot matching with deterministic linear `buildSlotPlan`/`matchSlotPlan` token matcher (ReDoS-safe, no backtracking; 1999-char adversarial input <100 ms).
+- Audit R8 (#573): `verbatim` + `translateTo` now sends `translateTo:'off'` to providers in host-routes and server-tools, preserving original text with zero native/LLM translation.
+- Audit R8 (#574): `ProviderRegistry.buildRunners` disables native translate for non-native OpenAI-compatible presets (siliconflow etc.) so they stay on `/audio/transcriptions` and LLM fallback; native remains for builtins/openai/custom transcriptions.
+- Audit R8 (#575): `mergeChunkedResults` aggregates `words` across chunks with time offsets and sets `translated:true` only when all chunks report native translation.
+- Audit R8 (#576): macro `autoSend` submit falls back to `voice.inputActions` when the target has no actions, keeping destructive confirmation.
+
+### Tests
+- Added `test/audit-01019.test.mjs` and `test/features-01019.test.mjs`; `npm test` 613/613 pass.
+
 ## 0.10.18 (2026-12-29)
 
 ### Added

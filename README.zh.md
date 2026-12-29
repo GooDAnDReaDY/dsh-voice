@@ -76,6 +76,13 @@ graph LR
 
 ---
 
+## 📝 0.10.18 更新说明
+- 💤 **本地守护进程空闲休眠 (#493)**：`daemonIdleTimeoutMin`（0 关闭，5–240）让空闲的 whisper/SenseVoice 进入 `SLEEPING` 状态并安全停止（SIGTERM → SIGKILL），活跃转录会阻止休眠；下一次请求按需唤醒，`/dsh-voice/status` 返回状态，`POST /dsh-voice/daemon/sleep` 与 `/wake` 可手动控制，状态卡显示休眠/唤醒中。
+- 🖥️ **硬件自动顾问 (#489)**：`lib/hardware-advisor.js` 缓存检测 `arch/cores/ramGb/accelerator`（1 秒超时 `nvidia-smi`、Apple Silicon Metal、CPU 回退），不暴露主机名与路径；`GET /dsh-voice/models` 返回 `hardwareSummary` 及每个模型的 `recommended|compatible|heavy|insufficient_ram` 与 RTF；Model Manager 显示「推荐」徽标和内存警告。
+- 🩺 **一键自检 (#500)**：`POST /dsh-voice/self-check` 在 5 秒内检查 ffmpeg、本地守护进程/模型、活跃链服务商密钥、`localOnly` 冲突、每日预算与状态目录可写性，仅返回安全代码与提示，不泄露密钥和绝对路径；设置中「检查全部」合并浏览器麦克风/WebAudio 检查与可复制清单。
+- 🎯 **准确率基准 WER/CER (#506)**：`lib/wer.js`（RU/EN 归一化 + 编辑距离）与 `POST /dsh-voice/benchmark/accuracy` 比较最多 6 个服务商，遵守 `localOnly`、音频大小与 `dailyBudgetUsd` 并记录费用；设置中提供参考文本与 3 个预设、录制 5 秒比较及 服务商 / WER % / 延迟 / 成本 表格。
+- 🛠️ **审计修复 (#564–#568)**：local streaming 在首个 interim 前唤醒休眠守护进程；self-check 清理定时器并在超时后取消后续工作；hardware advisor 依据可用内存（`freemem`）推荐模型；外部非托管守护进程不会被误标为休眠；installer `hardwareSummary`/`recommendation` 已覆盖测试。
+
 ## 📝 0.10.17 更新说明
 - 🎙️ **音频保险库与重试 (#481)**：最近录音仅保存在浏览器 IndexedDB（`audioVaultEnabled`、`audioVaultLimit` 1–20、`audioVaultTtlHours`、25 MB 轮换）；转写失败显示带服务商和听写模式选择的「重试」徽标，音频保险库区域支持播放、重试和「清空全部」；重试通过 `/dsh-voice/transcribe`，继续遵守 `localOnly`、预算与 `redactPII`。
 - 📥 **语音收件箱监视文件夹 (#496)**：`inboxEnabled` + 仅回环 `inboxDir`；顶层音频经 `audio-guard` 校验（拒绝符号链接和非音频），顺序处理，结果写为源文件旁的 `.transcript.md|.srt|.txt`，状态记录在 `$DSH_HOME/state/dsh-voice/inbox-state.json`；路由 `GET /dsh-voice/inbox/status`、`POST /dsh-voice/inbox/scan`；遵守 `localOnly` 和 `dailyBudgetUsd`。

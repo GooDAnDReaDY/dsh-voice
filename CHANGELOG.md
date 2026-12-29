@@ -1,3 +1,22 @@
+## 0.10.18 (2026-12-29)
+
+### Added
+- Idle Sleep and on-demand wake (#493): `daemonIdleTimeoutMin` (0 off, 5-240); `ProcessSupervisor` `SLEEPING` state; `lib/local-daemon.js` tracks `lastActivityAt`/`activeRequests`, serializes sleep/wake with per-daemon locks, stops idle children via SIGTERM then SIGKILL, and wakes on the next transcription request; `/dsh-voice/status` adds `whisperState`, `sensevoiceState`, `idleTimeoutMin`; trusted loopback `POST /dsh-voice/daemon/sleep` and `/wake`; UI Sleeping/Waking badges and idle-timeout field.
+- Hardware Auto-Advisor (#489): `lib/hardware-advisor.js` caches `arch/cores/ramGb/accelerator` (1s `nvidia-smi` timeout, Apple Silicon Metal, CPU fallback) with no host identifiers; model catalog adds `ramMb/diskMb/gpuBenefit`; `GET /dsh-voice/models` and `/dsh-voice/sensevoice-installer` expose `hardwareSummary` and per-model `recommended|compatible|heavy|insufficient_ram` + `estimatedRtf`; Model Manager shows Recommended badge and RAM warning.
+- One-Click Self-Check (#500): `lib/self-check.js` aggregates ffmpeg, local daemons/models, provider keys via `ProviderRegistry.checkHealth`, `localOnly` conflict, daily budget and state-dir writability within 5 seconds with safe codes and hints (no secrets/absolute paths/stack traces); trusted `POST /dsh-voice/self-check`; settings "Check everything" combines browser checks (HTTPS, mediaDevices, permission, input devices, AudioWorklet/WASM, MediaRecorder) with copyable checklist.
+- Accuracy benchmark WER/CER (#506): `lib/wer.js` RU/EN normalization and Levenshtein WER/CER; trusted `POST /dsh-voice/benchmark/accuracy` with audio size limit, max 6 providers, localOnly cloud exclusion, daily budget respecting and per-run cost diagnostics; UI reference phrase + presets, 5-second comparison recording and Provider/WER %/Latency/Cost table.
+
+### Fixed
+- Audit R7 (#564): local streaming now wakes sleeping local daemons via `selectLocalStreamEntries` + `ensureWhisper/ensureSensevoice` passed from host routes into `registerStreamUpgrade`, so the first interim after Idle Sleep is local instead of skipped.
+- Audit R7 (#565): `lib/self-check.js` `withTimeout` clears its timer on success and timeout; the overall timeout sets `cancelled` so late checks/results do not mutate the returned report or continue into state-directory checks.
+- Audit R7 (#566): `lib/hardware-advisor.js` reads `os.freemem()` and recommends models by effective available RAM (internal `availableRamGb`, fallback total); `hardwareSummary` still exposes only safe `arch/cores/ramGb/accelerator`.
+- Audit R7 (#567): `sleepOne` refuses to mark an external/unowned daemon as `SLEEPING` (no owned child), returning false and keeping `RUNNING` instead of a false sleeping status.
+- Audit R7 (#568): added `test/audit-01018.test.mjs` covering local stream wake, self-check timer cleanup/cancellation, freemem matrix, external daemon sleep refusal and installers' `hardwareSummary`/`recommendation` contract.
+
+### Tests
+- Added `test/features-01018.test.mjs` and `test/audit-01018.test.mjs`; `npm test` 597/597 pass.
+
+## 0.10.17 (2026-12-29)
 - Meeting notes pipeline (#486): `lib/meeting-notes.js` adds `summarize: meeting|brief|off` to `POST /dsh-voice/transcribe` and `transcribe_audio`, plus trusted `POST /dsh-voice/meeting-notes`; structured Markdown (Summary, Decisions, Action items table, Open questions & risks, Key timestamps); system prompt separated from untrusted `<transcript_data>`; map-reduce chunks at 6000 chars merged deterministically; `redactPII` before non-loopback endpoints; `localOnly` requires a loopback `polishBaseUrl`; file preview gains Transcript/Protocol tabs with Copy and Insert.
 - LAN companion microphone (#484): `companionEnabled` (default false) gates `/dsh-voice/companion*` (404 when disabled); loopback-only `POST /dsh-voice/companion/pair` issues a one-time 32-byte pairing token (TTL 2 min) with LAN URL and SVG QR (`lib/qr-svg.js`); `POST /dsh-voice/companion/exchange` trades it for an audio-stream-only companion session (30 min inactivity TTL, revocable); `GET /dsh-voice/companion` serves the self-contained mobile push-to-talk page (`lib/companion-page.js`) streaming over `/dsh-voice/ws/stream`; final phrases broadcast over SSE `/dsh-voice/companion/events` into the desktop composer; `companionEnabled` is a loopback-only sensitive setting; settings UI shows QR, URL and Disconnect; mobile capture needs HTTPS or localhost (documented hint).
 

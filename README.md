@@ -80,9 +80,16 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.17 in isolated DSH 0.4.0-rc.1 (Light theme): Audio Vault, Voice Inbox and Phone microphone (LAN companion) settings in the R6 candidate after saving.
+Real UI of `@goodandready/dsh-voice` 0.10.18 in isolated DSH 0.4.0-rc.1 (Light theme): Self-Check, Accuracy Benchmark and updated Model Manager/hardware settings in the R7 candidate after saving.
 
 ---
+
+## 📝 What's New in 0.10.18
+- 💤 **Idle Sleep for local daemons (#493)**: `daemonIdleTimeoutMin` (0 off, 5–240) puts idle whisper/SenseVoice daemons into a `SLEEPING` state and stops them safely (SIGTERM → SIGKILL) while active transcriptions block sleep; the next request wakes the daemon transparently, `/dsh-voice/status` exposes daemon states, `POST /dsh-voice/daemon/sleep` and `/wake` control them manually, and the status card shows Sleeping/Waking.
+- 🖥️ **Hardware Auto-Advisor (#489)**: `lib/hardware-advisor.js` reports cached `arch/cores/ramGb/accelerator` (CUDA via 1s `nvidia-smi` timeout, Apple Silicon Metal, CPU fallback) without host identifiers; `GET /dsh-voice/models` returns `hardwareSummary` and per-model `recommended|compatible|heavy|insufficient_ram` + estimated RTF; Model Manager shows a Recommended badge and RAM warnings.
+- 🩺 **One-Click Self-Check (#500)**: `POST /dsh-voice/self-check` checks ffmpeg, local daemons/models, provider keys for active chains, `localOnly` conflicts, daily budget and state-directory writability in under 5 seconds with safe codes/hints and no secrets or absolute paths; settings adds "Check everything" combining browser microphone/WebAudio checks with a copyable checklist.
+- 🎯 **Accuracy Benchmark WER/CER (#506)**: `lib/wer.js` (RU/EN normalization + Levenshtein) and `POST /dsh-voice/benchmark/accuracy` compare up to 6 providers while respecting `localOnly`, audio limits and `dailyBudgetUsd` with recorded cost; settings adds a reference phrase with 3 presets, a 5-second recording comparison and a Provider / WER % / Latency / Cost table.
+- 🛠️ **Audit fixes (#564–#568)**: local streaming wakes sleeping daemons before the first interim; self-check clears its timers and cancels late work after timeout; hardware advisor uses available RAM (`freemem`) for recommendations; sleep refuses external unowned daemons; installer hardwareSummary/recommendation covered by tests.
 
 ## 📝 What's New in 0.10.17
 - 🎙️ **Audio Vault & Retry (#481)**: recent recordings stay locally in browser IndexedDB (`audioVaultEnabled`, `audioVaultLimit` 1–20, `audioVaultTtlHours`, 25 MB rotation); failed transcriptions show a Retry badge with provider and dictation-mode override, and the Audio Vault section offers Play, Retry and Clear all; re-sends respect `localOnly`, budget and `redactPII`.

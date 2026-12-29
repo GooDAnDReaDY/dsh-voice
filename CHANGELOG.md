@@ -1,3 +1,14 @@
+- Meeting notes pipeline (#486): `lib/meeting-notes.js` adds `summarize: meeting|brief|off` to `POST /dsh-voice/transcribe` and `transcribe_audio`, plus trusted `POST /dsh-voice/meeting-notes`; structured Markdown (Summary, Decisions, Action items table, Open questions & risks, Key timestamps); system prompt separated from untrusted `<transcript_data>`; map-reduce chunks at 6000 chars merged deterministically; `redactPII` before non-loopback endpoints; `localOnly` requires a loopback `polishBaseUrl`; file preview gains Transcript/Protocol tabs with Copy and Insert.
+- LAN companion microphone (#484): `companionEnabled` (default false) gates `/dsh-voice/companion*` (404 when disabled); loopback-only `POST /dsh-voice/companion/pair` issues a one-time 32-byte pairing token (TTL 2 min) with LAN URL and SVG QR (`lib/qr-svg.js`); `POST /dsh-voice/companion/exchange` trades it for an audio-stream-only companion session (30 min inactivity TTL, revocable); `GET /dsh-voice/companion` serves the self-contained mobile push-to-talk page (`lib/companion-page.js`) streaming over `/dsh-voice/ws/stream`; final phrases broadcast over SSE `/dsh-voice/companion/events` into the desktop composer; `companionEnabled` is a loopback-only sensitive setting; settings UI shows QR, URL and Disconnect; mobile capture needs HTTPS or localhost (documented hint).
+
+### Tests
+- Added `test/features-01017.test.mjs` (inbox scan/state/symlink/budget/localOnly, meeting prompt/chunks/merge/redaction/map-reduce/routes, companion token lifecycle/SSE/disabled & loopback-only routes/QR, audio vault rotation and settings mapping); `npm test` 571/571 pass.
+
+## 0.10.17 (2026-12-29)
+
+### Added
+- Audio Vault & retry (#481): local browser IndexedDB (`dsh-voice-vault`) keeps recent recordings (`audioVaultEnabled`, `audioVaultLimit` 1-20 default 5, `audioVaultTtlHours` default 24, 25 MB cap with rotation); failures and successful phrases are stored with metadata (`createdAt`, duration, mode/subMode, status, provider, text preview); failed-count badge with Retry (provider and dictation-mode override) in the composer dock; Audio Vault settings section lists entries with Play, Retry and Clear; re-sends go through `/dsh-voice/transcribe` so `localOnly`, budget and `redactPII` still apply.
+- Voice Inbox watch-folder (#496): `lib/voice-inbox.js` scans top-level files in `inboxDir`, validates path confinement and magic bytes via `audio-guard` (symlinks and non-audio files skipped), keeps an idempotent `$DSH_HOME/state/dsh-voice/inbox-state.json` ledger (0600, atomic) keyed by `(filename, size, mtime)`, writes `<base>.transcript.md|.srt|.txt` next to the source, processes files sequentially through the transcribe pipeline (`localOnly`/`dailyBudgetUsd` respected); trusted `GET /dsh-voice/inbox/status`, `POST /dsh-voice/inbox/scan` and a poller every `inboxPollSec`; `inboxDir`/`inboxEnabled` are loopback-only sensitive settings; settings UI with Scan now.
 ## 0.10.16 (2026-12-28)
 
 ### Added
@@ -11,6 +22,14 @@
 
 ### Fixed
 - R5 audit (#542–#551, #553): `classifyProviderFailure` no longer config-locks on transient `no speech`/`no audio` reasons; `adaptiveRouting: off` keeps the legacy 60s circuit breaker with merged status/reset for both backends; two-pass draft tracking handles a stale captured input, keeps the refine flag on the final tail (`twoPassShouldRefine`) and bounds `ownDrafts`; the dashboard renders daily/monthly budget progress bars; custom WS live streaming falls back to `customProviders[].model`; HALF_OPEN admits one probe at a time; `resolveConfig` sanitizes `baseURL` and `wsUrl` independently; the duplicate `cloudStreamingProvider` key in `/dsh-voice/status` was removed; budget inputs (`dailyBudgetUsd`, `monthlyBudgetUsd`, `budgetWarnPercent`) are numeric fields stored as numbers (#553).
+
+### Fixed
+- Audit R6 (#556): `POST /dsh-voice/companion/pair` now requires `isTrustedCaller(req, { loopbackOnly: true })` (loopback + trusted local Host/Origin), blocking foreign Origin/Host and DNS rebinding from obtaining a pairing token; LAN and evil-origin/host requests return 403.
+- Audit R6 (#557): Voice Inbox transcript writes use atomic temp file (`flag: wx`) + rename inside `realRoot` and clean up temp on error, so a pre-existing symlink at the transcript path can no longer redirect writes outside `inboxDir`.
+- Audit R6 (#558): Audio Vault `vaultSweep()` prunes expired/over-limit entries on load (Notice and Section), Play revokes its blob URL on `ended`, and the Retry provider list is built from `/status` `providers` with fallback.
+- Audit R6 (#559): companion SSE uses a single `drop` that removes the listener and clears its interval timer; ping and broadcast write errors drop and clean up the listener.
+- Audit R6 (#560): `transcribe_audio` render caps `meetingNotes` at 4000 chars with a truncation marker.
+- Audit R6 (#561): added `test/audit-01017.test.mjs` covering companion pair trust, inbox symlink write, vault sweep/providers, SSE drop, summarize via `/transcribe` and `transcribe_audio`, loopback `inboxDir` config guard, companion WS token to SSE broadcast and UI markers.
 
 ### Tests
 - Added `test/features-01016.test.mjs` and `test/audit-01016.test.mjs`; `npm test` 557/557 pass.

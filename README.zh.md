@@ -76,6 +76,12 @@ graph LR
 
 ---
 
+## 📝 0.10.17 更新说明
+- 🎙️ **音频保险库与重试 (#481)**：最近录音仅保存在浏览器 IndexedDB（`audioVaultEnabled`、`audioVaultLimit` 1–20、`audioVaultTtlHours`、25 MB 轮换）；转写失败显示带服务商和听写模式选择的「重试」徽标，音频保险库区域支持播放、重试和「清空全部」；重试通过 `/dsh-voice/transcribe`，继续遵守 `localOnly`、预算与 `redactPII`。
+- 📥 **语音收件箱监视文件夹 (#496)**：`inboxEnabled` + 仅回环 `inboxDir`；顶层音频经 `audio-guard` 校验（拒绝符号链接和非音频），顺序处理，结果写为源文件旁的 `.transcript.md|.srt|.txt`，状态记录在 `$DSH_HOME/state/dsh-voice/inbox-state.json`；路由 `GET /dsh-voice/inbox/status`、`POST /dsh-voice/inbox/scan`；遵守 `localOnly` 和 `dailyBudgetUsd`。
+- 🧾 **会议纪要 (#486)**：`POST /dsh-voice/transcribe` 与 `transcribe_audio` 支持 `summarize: meeting|brief|off`，并新增 `POST /dsh-voice/meeting-notes`；输出结构化 Markdown（摘要、决策、待办事项表、开放问题与风险、关键时间点），长文本使用 map-reduce，远端 LLM 前执行 `redactPII`，`localOnly` 时要求回环 `polishBaseUrl`；文件预览新增「转录/纪要」标签及复制、插入草稿。
+- 📱 **手机麦克风（局域网伴侣）(#484)**：`companionEnabled`（默认关闭）启用仅回环配对（`POST /dsh-voice/companion/pair`，2 分钟一次性令牌 + 二维码），换取仅音频会话（`POST /dsh-voice/companion/exchange`，30 分钟空闲过期），手机按住说话页面 `/dsh-voice/companion`，通过 WebSocket 推流经 SSE `/dsh-voice/companion/events` 进入桌面输入框，支持撤销（`POST /dsh-voice/companion/revoke`）。伴侣令牌无法访问 config/admin 路由；手机麦克风需要 HTTPS 或 localhost。
+
 ## ✨ 核心亮点
 - 🎙️ **5 种听写后处理模式 (#264, #346)**：逐字直录（0 次 LLM 调用）、清爽文本（整理标点符号与语气词）、智能体任务（结构化问题、目标与验收标准）、缺陷报告（问题概要与复现步骤）、便签备忘（要点与行动项）。支持自定义提示词模板与一键重置。
 - ⚡ **动态会话上下文词汇增强 (#167)**：自动提取输入框草稿、会话消息与代码块中的专业术语，透传给 Deepgram、Groq、local-whisper 与 SenseVoice 识别引擎。

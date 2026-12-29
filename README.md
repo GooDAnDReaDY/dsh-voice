@@ -80,9 +80,15 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.16 in isolated DSH 0.4.0-rc.1 (Light theme): adaptive routing, monthly budget, two-pass dictation and cloud live streaming settings, and the provider dashboard with daily/monthly budget progress bars after saving.
+Real UI of `@goodandready/dsh-voice` 0.10.17 in isolated DSH 0.4.0-rc.1 (Light theme): Audio Vault, Voice Inbox and Phone microphone (LAN companion) settings in the R6 candidate after saving.
 
 ---
+
+## 📝 What's New in 0.10.17
+- 🎙️ **Audio Vault & Retry (#481)**: recent recordings stay locally in browser IndexedDB (`audioVaultEnabled`, `audioVaultLimit` 1–20, `audioVaultTtlHours`, 25 MB rotation); failed transcriptions show a Retry badge with provider and dictation-mode override, and the Audio Vault section offers Play, Retry and Clear all; re-sends respect `localOnly`, budget and `redactPII`.
+- 📥 **Voice Inbox watch folder (#496)**: `inboxEnabled` + loopback-only `inboxDir`; top-level audio files are validated by `audio-guard` (symlinks/non-audio skipped), processed sequentially, saved as `.transcript.md|.srt|.txt` next to the source, and tracked in `$DSH_HOME/state/dsh-voice/inbox-state.json`; `GET /dsh-voice/inbox/status`, `POST /dsh-voice/inbox/scan`; respects `localOnly` and `dailyBudgetUsd`.
+- 🧾 **Meeting notes (#486)**: `summarize: meeting|brief|off` on `POST /dsh-voice/transcribe` and `transcribe_audio`, plus `POST /dsh-voice/meeting-notes`; structured Markdown (Summary, Decisions, Action items, Open questions & risks, Key timestamps) with map-reduce for long transcripts, PII redaction before remote LLMs, and a loopback `polishBaseUrl` requirement under `localOnly`; file preview gains Transcript/Protocol tabs with Copy and Insert.
+- 📱 **Phone microphone (LAN companion) (#484)**: `companionEnabled` (default false) enables loopback-only pairing (`POST /dsh-voice/companion/pair`, 2-minute one-time token + QR), exchange for an audio-only companion session (`POST /dsh-voice/companion/exchange`, 30-min idle TTL), mobile push-to-talk page `/dsh-voice/companion`, WebSocket streaming into the desktop composer via SSE `/dsh-voice/companion/events`, and revoke (`POST /dsh-voice/companion/revoke`). Companion tokens have no access to config/admin routes; mobile capture needs HTTPS (local TLS/reverse proxy) or localhost.
 
 ## ✨ Key Features
 - 🎙️ **5 Dictation Post-Processing Modes (#264, #346)**: Verbatim (0 LLM calls, raw STT), Clean text (punctuation & filler removal), Agent task (structured problem/goals/criteria), Bug report (structured problem/repro steps/expected), and Note (key thoughts & actions). Customizable prompt templates with 1-click default restore.

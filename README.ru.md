@@ -80,6 +80,12 @@ graph LR
 
 ---
 
+## 📝 Что нового в 0.10.17
+- 🎙️ **Audio Vault и повтор (#481)**: последние записи хранятся локально в IndexedDB браузера (`audioVaultEnabled`, `audioVaultLimit` 1–20, `audioVaultTtlHours`, ротация 25 МБ); при сбое расшифровки показывается бейдж «Повторить» с выбором провайдера и режима диктовки, секция Audio Vault предлагает прослушивание, повтор и «Очистить всё»; повтор идёт через `/dsh-voice/transcribe` с `localOnly`, бюджетом и `redactPII`.
+- 📥 **Voice Inbox — папка наблюдения (#496)**: `inboxEnabled` и `inboxDir` (только loopback); файлы верхнего уровня проверяются `audio-guard` (симлинки и не-аудио отклоняются), обрабатываются последовательно, результат пишется рядом как `.transcript.md|.srt|.txt`, реестр — `$DSH_HOME/state/dsh-voice/inbox-state.json`; маршруты `GET /dsh-voice/inbox/status`, `POST /dsh-voice/inbox/scan`; соблюдаются `localOnly` и `dailyBudgetUsd`.
+- 🧾 **Протокол митинга (#486)**: `summarize: meeting|brief|off` в `POST /dsh-voice/transcribe` и `transcribe_audio`, плюс `POST /dsh-voice/meeting-notes`; структурированный Markdown, map-reduce для длинных транскриптов, `redactPII` перед удалённым LLM, loopback `polishBaseUrl` при `localOnly`; вкладки «Транскрипт»/«Протокол» с копированием и вставкой в черновик.
+- 📱 **Микрофон телефона (LAN companion) (#484)**: `companionEnabled` (по умолчанию выключено) — pairing только с loopback (`POST /dsh-voice/companion/pair`, одноразовый токен на 2 минуты + QR), exchange на аудио-сессию (30 минут неактивности), мобильная push-to-talk страница `/dsh-voice/companion`, WebSocket-стриминг в композер через SSE `/dsh-voice/companion/events`, отзыв (`POST /dsh-voice/companion/revoke`). Companion-токен не даёт доступа к config/admin; микрофон на телефоне требует HTTPS или localhost.
+
 ## ✨ Ключевые возможности
 - 🎙️ **5 режимов диктовки (#264, #346)**: «Дословно» (0 вызовов LLM, чистый STT), «Чистый текст» (пунктуация и удаление мусорных слов), «Задача агенту» (структурированная формулировка проблемы, целей и критериев), «Отчёт о баге» (структурированные шаги воспроизведения и ошибки) и «Заметка» (ключевые мысли и задачи). Настраиваемые шаблоны с кнопкой сброса к стандартам.
 - ⚡ **Контекстный бустинг лексикона (#167)**: сбор терминов и идентификаторов из активного черновика, последних сообщений чата и блоков кода в DOM, с передачей в Deepgram (`&keywords`), Groq (`prompt`), local-whisper и SenseVoice.

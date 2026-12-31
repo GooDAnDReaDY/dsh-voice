@@ -80,9 +80,16 @@ graph LR
 
 ![Visual verification](media/visual-verification.png)
 
-Real UI of `@goodandready/dsh-voice` 0.10.20 in isolated DSH 0.4.0-rc.1 (Light theme): Config profiles export/import with 3 presets, TTS auto-speak and external trigger opt-in in the R9 candidate after saving.
+Real UI of `@goodandready/dsh-voice` 0.10.21 in isolated DSH 0.4.0-rc.1 (Light theme): Voice Productivity Stats summary with Reset and Productivity stats collection opt-in in the R10 candidate after saving.
 
 ---
+
+## 📝 What's New in 0.10.21
+- 📊 **Voice Productivity Stats (#508)**: `lib/stats.js` aggregates successful STT diagnostics into `today`, `last7Days`, and `allTime` blocks with `totalWords`, `totalSessions`, `totalAudioSec`, `avgWpm`, `fillersRemovedCount`, and `estimatedTimeSavedMin` (baseline `typingWpmBaseline`, default 40 WPM). Counters persist atomically with `0600` permissions in `$DSH_HOME/state/dsh-voice/productivity.json` (numbers and date buckets only — no transcript text, paths or PII) and survive restarts; collection can be disabled with `productivityStatsEnabled: false`.
+- 🧹 **Filler counting**: `cleanFillerWordsWithStats`/`countFillersRemoved` in `lib/normalize.js` count removed filler words while keeping `cleanFillerWords` behavior; non-verbatim host transcriptions clean fillers and record the count in diagnostics (TTS and benchmark diagnostics are excluded).
+- 📈 **API & settings card**: `GET /dsh-voice/status` returns the numeric `productivity` block plus `productivityStatsEnabled` and `typingWpmBaseline`; trusted `POST /dsh-voice/productivity/reset` clears the file; the settings dashboard shows a compact Productivity summary and a Reset button.
+- 🛠️ **Audit fixes (#588–#592)**: diagnostics export honors configured baseline/disabled flag; live WebSocket cloud and fallback finals clean/count fillers and record productivity; ProductivityCard effect returns undefined; tracker collection flag syncs from live config on start/settings changes; old daily buckets (>31 days) are pruned while totals remain.
+- 🪟 **Windows local daemon launch (#26)**: `shellQuote` is platform-aware (PowerShell `''` vs POSIX `'\''`), `shellCommandPrefix` adds the PowerShell call operator `& ` on win32, and shared builders generate both Whisper (`whisper-server.exe`) and SenseVoice (`sherpa-onnx-offline-http-server.exe`) commands while Linux/macOS keep POSIX quoting without `&`.
 
 ## 📝 What's New in 0.10.20
 - 🔊 **Two-way voice mode (#482)**: `POST /dsh-voice/tts` adds a fallback `ttsChain` — `browser-speech` (`window.speechSynthesis`) works out of the box, plus local `piper`/`kokoro` (`ttsBaseUrl` OpenAI-compatible `/audio/speech`), cloud `openai-tts`, `deepgram-aura` and custom `ttsProviders`. Text is cleaned of markdown and long code blocks (code block omitted), PII is redacted before cloud TTS, `localOnly` blocks cloud providers, and cloud cost is priced and charged to `dailyBudgetUsd`; the client adds a Speak button, `ttsAutoSpeak` toggle and barge-in (`dsh:tts:cancel`) that instantly stops speech when VAD hears the user and starts recording.
@@ -351,6 +358,8 @@ Registers `transcribe_audio(file_path, language?)` in `ctx.tools`, allowing agen
 * `GET /dsh-voice/config/export` — sanitized versioned profile (secrets/absolute paths/local URLs stripped; `?includeLocalUrls=1` loopback-only) (#499).
 * `POST /dsh-voice/config/import` — `{ settings, mode: merge|replace, dryRun? }` with diff preview, BaseConfig validation, 256 KB limit, prototype-pollution guard, loopback-only sensitive fields (#499).
 * `GET /dsh-voice/config/presets` — built-in Privacy Local-Only, Fast Cloud Dev, and Meeting & Notes presets (#499).
+* `POST /dsh-voice/productivity/reset` — trusted POST clears numeric productivity counters and removes `productivity.json` (#508).
+* `GET /dsh-voice/status` — also returns `productivity` (today/last7Days/allTime numeric aggregates), `productivityStatsEnabled`, and `typingWpmBaseline` (#508).
 * `GET/PUT/POST /dsh-voice/config` — Reads live configuration; `PUT`/`POST` persist it across the network with automatic session token rotation (#292).
 * `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 1-click model installation status and trigger (protected by `isTrustedCaller`, model paths redacted).
 * `GET/POST /dsh-voice/glossary?key=...` — Per-project STT glossary read and merge.

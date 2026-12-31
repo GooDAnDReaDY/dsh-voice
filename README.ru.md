@@ -80,6 +80,13 @@ graph LR
 
 ---
 
+## 📝 Что нового в 0.10.21
+- 📊 **Голосовая статистика продуктивности (#508)**: `lib/stats.js` агрегирует успешные STT-диагностики в блоки `today`, `last7Days` и `allTime`: `totalWords`, `totalSessions`, `totalAudioSec`, `avgWpm`, `fillersRemovedCount`, `estimatedTimeSavedMin` (базовая скорость печати `typingWpmBaseline`, по умолчанию 40 слов/мин). Счётчики атомарно сохраняются с правами `0600` в `$DSH_HOME/state/dsh-voice/productivity.json` (только числа и дневные бакеты — без текстов транскриптов, путей и PII) и переживают рестарты; сбор отключается через `productivityStatsEnabled: false`.
+- 🧹 **Счётчик слов-паразитов**: `cleanFillerWordsWithStats`/`countFillersRemoved` в `lib/normalize.js` считают удалённые филлеры, сохраняя контракт `cleanFillerWords`; не-verbatim транскрибация на хосте очищает филлеры и передаёт счётчик в диагностику (TTS и benchmark исключены).
+- 📈 **API и карточка настроек**: `GET /dsh-voice/status` возвращает числовой блок `productivity`, `productivityStatsEnabled` и `typingWpmBaseline`; доверенный `POST /dsh-voice/productivity/reset` очищает файл; в дашборде настроек компактная сводка Productivity с кнопкой сброса.
+- 🛠️ **Исправления аудита (#588–#592)**: экспорт диагностики учитывает настроенные baseline/флаг отключения; live WebSocket cloud и fallback финалы очищают/считают филлеры и пишут productivity; effect ProductivityCard возвращает undefined; флаг сбора синхронизируется с live config при старте/изменениях; старые дневные бакеты (>31 дня) удаляются при сохранении totals.
+- 🪟 **Запуск локальных демонов на Windows (#26)**: `shellQuote` платформо-зависимый (PowerShell `''` vs POSIX `'\''`), `shellCommandPrefix` добавляет call operator `& ` на win32, общие builders формируют команды Whisper (`whisper-server.exe`) и SenseVoice (`sherpa-onnx-offline-http-server.exe`), при этом Linux/macOS сохраняют POSIX-кавычки без `&`.
+
 ## 📝 Что нового в 0.10.20
 - 🔊 **Двусторонний голосовой режим (#482)**: `POST /dsh-voice/tts` и цепочка `ttsChain` — `browser-speech` (`window.speechSynthesis`) работает из коробки, плюс локальные `piper`/`kokoro` (`ttsBaseUrl`, OpenAI-совместимый `/audio/speech`), облачные `openai-tts`, `deepgram-aura` и кастомные `ttsProviders`. Текст очищается от markdown и длинных код-блоков («Код-блок пропущен»), перед облачным TTS выполняется `redactPII`, `localOnly` блокирует облако, стоимость учитывается в `pricing.js` и `dailyBudgetUsd`; в клиенте кнопка «Озвучить», тумблер `ttsAutoSpeak` и barge-in (`dsh:tts:cancel`) мгновенно останавливает озвучку при голосе пользователя и начинает запись.
 - ⌨️ **Внешний trigger для хоткеев (#502)**: opt-in `externalTriggerEnabled` (по умолчанию false) включает строго loopback `POST /dsh-voice/trigger` (`toggle`, `start`, `stop`, `cancel`, `cycle_mode`, опционально `mode`) с проверкой `x-dsh-voice-token` или cookie сессии; SSE `/dsh-voice/events` доставляет команду ровно в одну активную/сфокусированную вкладку. Примеры для AutoHotkey / macOS Shortcuts / Linux xbindkeys:
@@ -346,6 +353,8 @@ dsh plugin --profile web add @goodandready/dsh-voice
 * `GET /dsh-voice/config/export` — очищенный версионированный профиль без секретов/абсолютных путей/локальных URL (`?includeLocalUrls=1` только loopback) (#499).
 * `POST /dsh-voice/config/import` — `{ settings, mode: merge|replace, dryRun? }` с diff-предпросмотром, валидацией BaseConfig, лимитом 256 КБ, защитой от prototype pollution и loopback для чувствительных полей (#499).
 * `GET /dsh-voice/config/presets` — встроенные пресеты Privacy Local-Only, Fast Cloud Dev, Meeting & Notes (#499).
+* `POST /dsh-voice/productivity/reset` — доверенный POST очищает числовые счётчики продуктивности и удаляет `productivity.json` (#508).
+* `GET /dsh-voice/status` — также отдаёт `productivity` (числовые агрегаты today/last7Days/allTime), `productivityStatsEnabled` и `typingWpmBaseline` (#508).
 * `GET/PUT/POST /dsh-voice/config` — получение и сохранение конфигурации плагина с ротацией session token (#292).
 * `GET/POST /dsh-voice/sensevoice-installer` — статус и установка модели SenseVoice в 1 клик (защита `isTrustedCaller`, пути моделей редактируются).
 * `GET/POST /dsh-voice/glossary?key=...` — чтение и объединение проектного STT-словаря.

@@ -1,3 +1,22 @@
+## 0.10.21 (2026-12-29)
+
+### Added
+- Voice Productivity Stats (#508): `lib/stats.js` numeric aggregates (today/7 days/all-time) for `totalWords`, `totalSessions`, `totalAudioSec`, `avgWpm`, `fillersRemovedCount`, `estimatedTimeSavedMin` with `typingWpmBaseline` default 40; atomic `0600` `$DSH_HOME/state/dsh-voice/productivity.json` containing only numeric counters, reloadable across restarts, reset/clear and collection disable (`productivityStatsEnabled`).
+- Filler counter in `lib/normalize.js` (`cleanFillerWordsWithStats`, `countFillersRemoved`) and host transcription integration (`fillersRemoved`, `productivityEnabled`); `/dsh-voice/status` exposes `productivity`, `productivityStatsEnabled`, `typingWpmBaseline`; anonymized diagnostics export includes productivity.
+- Trusted `POST /dsh-voice/productivity/reset`; settings Productivity card with Reset and `productivityStatsEnabled` checkbox.
+
+### Tests
+- Added `test/features-01021.test.mjs`; `npm test` 638/638 pass.
+
+### Fixed
+- Audit R10 (#588): `/dsh-voice/diagnostics/export` passes `cfg: live()`, so `typingWpmBaseline` and `productivityStatsEnabled` match `/status`.
+- Audit R10 (#589): live WebSocket `/dsh-voice/ws/stream` cloud-live and fallback finals clean/count fillers and record `wordCount`, `audioMs`, `fillersRemoved`, `productivityEnabled` via `recordStreamDiagnostic`.
+- Audit R10 (#590): `ProductivityCard` effect wraps `load()` (`useEffect(() => { load() }, [])`) instead of returning a Promise.
+- Audit R10 (#591): `statsTracker.setProductivityEnabled` is synchronized from live config at startup and on settings/config change (autostart lifecycle preserved).
+- Audit R10 (#592): `productivity.json` prunes daily buckets older than 31 days while preserving all-time totals.
+- Audit regression coverage `test/audit-01021.test.mjs` (5 tests); `npm test` 643/643 pass.
+- Windows (#26): platform-aware `shellQuote` (`''` apostrophe escaping on win32, POSIX `'\''` on Linux/macOS), `shellCommandPrefix` (`& ` call operator on win32), pure `buildWhisperServerCommand`/`buildSensevoiceServerCommand` builders and `buildSensevoiceArgs` platform propagation; both local daemons start under PowerShell while Linux commands stay POSIX-compatible. `test/windows-shell-26.test.mjs` (3 tests, win32+linux command strings; PowerShell parser 0 errors for Whisper/SenseVoice); `npm test` 646/646 pass.
+
 ## 0.10.20 (2026-12-29)
 
 ### Added

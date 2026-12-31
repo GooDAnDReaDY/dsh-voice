@@ -76,6 +76,13 @@ graph LR
 
 ---
 
+## 📝 0.10.21 更新说明
+- 📊 **语音效率统计 (#508)**：`lib/stats.js` 将成功的 STT 诊断聚合为 `today`、`last7Days`、`allTime` 数据：`totalWords`、`totalSessions`、`totalAudioSec`、`avgWpm`、`fillersRemovedCount`、`estimatedTimeSavedMin`（`typingWpmBaseline` 默认 40 词/分钟）。计数器以原子方式保存至 `$DSH_HOME/state/dsh-voice/productivity.json`，权限 `0600`，仅包含数字与按日分桶（无转写文本、路径或 PII），跨重启保留；可通过 `productivityStatsEnabled: false` 关闭收集。
+- 🧹 **口头禅计数**：`lib/normalize.js` 新增 `cleanFillerWordsWithStats`/`countFillersRemoved`，保持 `cleanFillerWords` 兼容；非 verbatim 的主机转写会清理口头禅并把计数写入诊断（排除 TTS 与 benchmark）。
+- 📈 **API 与设置卡片**：`GET /dsh-voice/status` 返回数值 `productivity` 块、`productivityStatsEnabled` 与 `typingWpmBaseline`；受信任的 `POST /dsh-voice/productivity/reset` 清除文件；设置面板显示紧凑的 Productivity 摘要与重置按钮。
+- 🛠️ **审计修复 (#588–#592)**：诊断导出遵循配置的基线与禁用标志；live WebSocket 云端与回退 final 清理/统计口头禅并写入 productivity；ProductivityCard effect 返回 undefined；采集标志在启动/配置变更时与 live config 同步；超过 31 天的日桶会被清理而 totals 保留。
+- 🪟 **Windows 本地守护进程启动 (#26)**：`shellQuote` 按平台区分（PowerShell `''` vs POSIX `'\''`），`shellCommandPrefix` 在 win32 添加 call operator `& `，共享 builders 同时生成 Whisper（`whisper-server.exe`）和 SenseVoice（`sherpa-onnx-offline-http-server.exe`）命令；Linux/macOS 保持 POSIX 引号且不加 `&`。
+
 ## 📝 0.10.20 更新说明
 - 🔊 **双向语音模式 (#482)**：`POST /dsh-voice/tts` 与回退链 `ttsChain` — `browser-speech`（`window.speechSynthesis`）开箱即用，并支持本地 `piper`/`kokoro`（`ttsBaseUrl`，OpenAI 兼容 `/audio/speech`）、云端 `openai-tts`、`deepgram-aura` 和自定义 `ttsProviders`。文本会清理 Markdown 与长代码块（省略代码块），云端 TTS 前执行 `redactPII`，`localOnly` 禁止云端，费用计入 `pricing.js` 与 `dailyBudgetUsd`；客户端提供朗读按钮、`ttsAutoSpeak` 开关和 barge-in（`dsh:tts:cancel`），VAD 检测到用户说话时立即停止播放并开始录音。
 - ⌨️ **外部触发端点 (#502)**：启用 `externalTriggerEnabled`（默认关闭）后提供仅限回环的 `POST /dsh-voice/trigger`（`toggle`、`start`、`stop`、`cancel`、`cycle_mode`，可选 `mode`），需 `x-dsh-voice-token` 或会话 cookie；SSE `/dsh-voice/events` 只向一个活跃/聚焦标签页发送命令。支持系统热键、Stream Deck 与脚踏板；使用 `curl` 示例（AutoHotkey / macOS Shortcuts / Linux xbindkeys）：
@@ -330,6 +337,8 @@ dsh plugin --profile web add @goodandready/dsh-voice
 * `GET /dsh-voice/config/export` — 清除密钥/绝对路径/本地 URL 的带版本档案（`?includeLocalUrls=1` 仅回环）（#499）。
 * `POST /dsh-voice/config/import` — `{ settings, mode: merge|replace, dryRun? }`，支持 diff 预览、BaseConfig 校验、256 KB 限制、原型污染防护与敏感字段回环限制（#499）。
 * `GET /dsh-voice/config/presets` — 内置 Privacy Local-Only、Fast Cloud Dev、Meeting & Notes 预设（#499）。
+* `POST /dsh-voice/productivity/reset` — 受信任 POST 清除数值效率计数并删除 `productivity.json`（#508）。
+* `GET /dsh-voice/status` — 同时返回 `productivity`（today/last7Days/allTime 数值聚合）、`productivityStatsEnabled` 与 `typingWpmBaseline`（#508）。
 * `GET/PUT/POST /dsh-voice/config` — 获取并跨网络安全持久化插件配置，自动轮换 session token（#292）。
 * `GET/POST /dsh-voice/sensevoice-installer` — SenseVoice 一键模型安装状态与触发接口（受 `isTrustedCaller` 保护，模型路径脱敏）。
 * `GET/POST /dsh-voice/glossary?key=...` — 读取并合并项目级 STT 词汇表。
